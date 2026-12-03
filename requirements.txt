@@ -1,0 +1,2 @@
+# No third-party packages for CLI, benchmarking, tests or GUI.
+# GUI requires a Python installation with the standard tkinter module.
