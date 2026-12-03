@@ -1,6 +1,6 @@
 # P03 · Warehouse Robot Route Planner
 
-Dự thảo thực hành cho INF509042. Nhóm điền thông tin bìa, xác minh ai thực hiện phần nào và tự diễn tập trước khi nộp.
+Chương trình mô phỏng và so sánh thuật toán tìm đường cho robot kho trong học phần INF509042.
 
 ## Chạy trong thư mục giải nén
 
@@ -14,7 +14,7 @@ python bench.py --runs 3
 
 Dùng Python 3.10 trở lên. GUI dùng Tkinter. Nếu hệ điều hành đóng gói Tkinter riêng, hãy cài mô-đun Tk tương ứng. CLI và kiểm thử không cần cài package ngoài. Các lựa chọn là `bfs`, `dfs`, `ucs`, `astar-zero`, `astar-mst`, `astar-mst-uncached`. Có thể đổi giới hạn bằng `--timeout` (giây) và `--memory-mb` (MiB).
 
-Khang và Thuần bắt đầu từ [TASKS.md](TASKS.md). Xem [giao diện chung](Source/CONTRACT.md) trước khi đổi schema hoặc đầu ra. [Source/config.py](Source/config.py) giữ các mặc định mà CLI, GUI và benchmark dùng chung.
+Xem [giao diện chung](Source/CONTRACT.md) trước khi đổi schema hoặc đầu ra. [Source/config.py](Source/config.py) giữ các mặc định mà CLI, GUI và benchmark dùng chung.
 
 ## Bản đồ và quy ước
 
@@ -29,7 +29,3 @@ Khang và Thuần bắt đầu từ [TASKS.md](TASKS.md). Xem [giao diện chung
 `tests/sample.json` là ca mẫu ngoài bộ chính. Trong 12 bản đồ chính, map04–06 có trọng số, map07–08 vô nghiệm, map09–10 có đường vòng bắt buộc. Có thể tái tạo bộ bản đồ bằng `python build_maps.py`. `outputs/benchmark.csv` là bảng tổng hợp, `solutions.json` chứa từng chuỗi bước và tọa độ, `environment.json` ghi cách đo. Chạy ba lần, báo trung vị, dùng cùng giới hạn, loại I/O và replay khỏi thời gian giải. Công cụ đo bộ nhớ làm tăng thời gian quan sát nên số tuyệt đối chỉ so sánh trong cấu hình đã công bố.
 
 GUI có bản đồ dựng sẵn và mở JSON. Chọn thuật toán rồi bấm Run. Chế độ Search phát lại thứ tự mở rộng và hiển thị g, frontier, mask; chế độ Route phát lại đường đã kiểm chứng. Dùng Step, Play, Pause hoặc Reset để điều khiển.
-
-## Nộp bài
-
-Xem `Report.pdf` và `Demo.md`. Thay tên/MSSV, cập nhật đóng góp theo công việc thực tế và ghi cách đã dùng AI. Chạy lại trong thư mục giải nén. Dùng tên ZIP `MSSV_A_MSSV_B.zip` khi đã có mã thật. Đề cho phép demo trực tiếp; nếu nhóm chọn quay video, chèn liên kết video thật vào báo cáo.

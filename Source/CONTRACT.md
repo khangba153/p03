@@ -1,6 +1,6 @@
 # Giao diện chung của P03
 
-Khang phụ trách luật di chuyển và replay. Thuần phụ trách tìm kiếm theo chi phí. Hai bạn dùng chung các hàm dưới đây và cùng rà PR nếu cần đổi giao diện.
+Engine, thuật toán tìm kiếm, CLI, GUI và benchmark dùng chung các hàm dưới đây.
 
 | Điểm kết nối | Đầu vào và đầu ra |
 |---|---|
