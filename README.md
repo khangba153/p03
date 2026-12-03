@@ -14,6 +14,8 @@ python bench.py --runs 3
 
 Dùng Python 3.10 trở lên. GUI dùng Tkinter. Nếu hệ điều hành đóng gói Tkinter riêng, hãy cài mô-đun Tk tương ứng. CLI và kiểm thử không cần cài package ngoài. Các lựa chọn là `bfs`, `dfs`, `ucs`, `astar-zero`, `astar-mst`, `astar-mst-uncached`. Có thể đổi giới hạn bằng `--timeout` (giây) và `--memory-mb` (MiB).
 
+Khang và Thuần bắt đầu từ [TASKS.md](TASKS.md). Xem [giao diện chung](Source/CONTRACT.md) trước khi đổi schema hoặc đầu ra. [Source/config.py](Source/config.py) giữ các mặc định mà CLI, GUI và benchmark dùng chung.
+
 ## Bản đồ và quy ước
 
 - JSON có `grid`, `terrain`, `start`, `depot` và `targets`. Tất cả tọa độ là `[row, col]` tính từ 0. Thứ tự target xác định bit. `start` phải bằng `depot`.

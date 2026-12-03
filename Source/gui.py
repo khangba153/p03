@@ -3,8 +3,9 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from .config import ALGORITHMS, DEFAULT_ALGORITHM
 from .engine import Problem
-from .search import ALGORITHMS, solve
+from .search import solve
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,7 +18,7 @@ class Viewer:
         self.index = 0
         self.timer = None
         self.seen = set()
-        self.algorithm = tk.StringVar(value="astar-mst")
+        self.algorithm = tk.StringVar(value=DEFAULT_ALGORITHM)
         self.mode = tk.StringVar(value="Search")
         self.map_name = tk.StringVar(value=self.path.stem)
         self.maps = {p.stem: p for p in sorted((ROOT / "tests/maps").glob("*.json"))}

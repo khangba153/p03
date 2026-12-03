@@ -2,15 +2,14 @@
 import tracemalloc
 from time import perf_counter
 
+from .config import ALGORITHMS, DEFAULT_MEMORY_MIB, DEFAULT_TIMEOUT_SECONDS
 from .engine import replay
 from .heuristic import Heuristic
 from .uninformed import run_uninformed
 from .weighted import run_weighted
 
-ALGORITHMS = ("bfs", "dfs", "ucs", "astar-zero", "astar-mst", "astar-mst-uncached")
-
-
-def solve(problem, algorithm, timeout=10.0, memory_mb=128.0, record_trace=False, measure_memory=True):
+def solve(problem, algorithm, timeout=DEFAULT_TIMEOUT_SECONDS, memory_mb=DEFAULT_MEMORY_MIB,
+          record_trace=False, measure_memory=True):
     if algorithm not in ALGORITHMS:
         raise ValueError(f"Unknown algorithm: {algorithm}")
     metrics = {"expanded": 0, "generated": 0}

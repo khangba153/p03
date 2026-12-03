@@ -3,16 +3,17 @@ import argparse
 import json
 import math
 
+from Source.config import ALGORITHMS, DEFAULT_ALGORITHM, DEFAULT_MEMORY_MIB, DEFAULT_TIMEOUT_SECONDS
 from Source.engine import Problem
-from Source.search import ALGORITHMS, solve
+from Source.search import solve
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("map", nargs="?")
-    parser.add_argument("--algorithm", choices=ALGORITHMS, default="astar-mst")
-    parser.add_argument("--timeout", type=float, default=10.0)
-    parser.add_argument("--memory-mb", type=float, default=128.0)
+    parser.add_argument("--algorithm", choices=ALGORITHMS, default=DEFAULT_ALGORITHM)
+    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
+    parser.add_argument("--memory-mb", type=float, default=DEFAULT_MEMORY_MIB)
     parser.add_argument("--trace", action="store_true")
     parser.add_argument("--gui", action="store_true")
     args = parser.parse_args()

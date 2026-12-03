@@ -6,15 +6,16 @@ import platform
 from pathlib import Path
 from statistics import median
 
+from Source.config import ALGORITHMS, BENCHMARK_RUNS, DEFAULT_MEMORY_MIB, DEFAULT_TIMEOUT_SECONDS
 from Source.engine import Problem
-from Source.search import ALGORITHMS, solve
+from Source.search import solve
 
 ROOT = Path(__file__).resolve().parent
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--runs", type=int, default=BENCHMARK_RUNS)
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs must be at least 1")
@@ -43,7 +44,7 @@ def main():
     (output / "solutions.json").write_text(json.dumps(cases, indent=2), encoding="utf-8")
     (output / "environment.json").write_text(json.dumps(
         dict(platform=platform.platform(), processor=platform.processor(), python=platform.python_version(),
-             repetitions=args.runs, timeout_s=10, memory_limit_mib=128,
+             repetitions=args.runs, timeout_s=DEFAULT_TIMEOUT_SECONDS, memory_limit_mib=DEFAULT_MEMORY_MIB,
              timing="Median with tracemalloc enabled; excludes JSON I/O and replay."), indent=2), encoding="utf-8")
 
 
