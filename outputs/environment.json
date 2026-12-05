@@ -1,9 +1,0 @@
-{
-  "platform": "Windows-11-10.0.26300-SP0",
-  "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
-  "python": "3.13.12",
-  "repetitions": 3,
-  "timeout_s": 10,
-  "memory_limit_mib": 128,
-  "timing": "Median with tracemalloc enabled; excludes JSON I/O and replay."
-}
