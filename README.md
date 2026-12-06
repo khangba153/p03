@@ -21,7 +21,29 @@ python -X utf8 main.py tests/sample.json --algorithm bfs
 python -X utf8 main.py tests/sample.json --algorithm dfs
 ```
 
-Chương trình in `SOLVED`, chuỗi hướng đi, số bước và chi phí sau khi replay xác nhận đường hợp lệ. Nếu thuật toán trả `None`, chương trình in `UNSOLVABLE`.
+## Mở giao diện
+
+```powershell
+python -X utf8 main.py --gui
+```
+
+Chọn bản đồ và BFS hoặc DFS, rồi bấm **Chạy**. Dùng **Tìm kiếm** để phát thứ tự mở rộng các trạng thái và xem mask. Dùng **Đường đi** để xem vệt hành trình đã được replay xác nhận, tọa độ và chi phí theo bước. Các nút **Từng bước**, **Phát**, **Tạm dừng** và **Về đầu** điều khiển chế độ đang chọn. Có thể mở một file khác bằng **Mở JSON…**. GUI dùng Tkinter; nếu bản Python không có Tkinter, vẫn có thể chạy chế độ Terminal.
+
+Khung kết quả của GUI hiển thị thời gian tìm đường và bộ nhớ đỉnh. GUI lưu thêm vết tìm kiếm để phát lại. Khi lấy số liệu báo cáo, chạy bằng Terminal để tránh tính phần lưu vết vào thời gian và bộ nhớ.
+
+## Đọc kết quả
+
+Chương trình in `SOLVED`, chuỗi hướng đi, tọa độ, số bước và chi phí sau khi replay xác nhận đường hợp lệ. Danh sách tọa độ có cả ô xuất phát và giữ các ô đi qua nhiều lần. Nếu thuật toán trả `None`, chương trình in `UNSOLVABLE`.
+
+Cả hai trạng thái đều có `expanded` và `generated`. `expanded` đếm các trạng thái đã được xét bước kế tiếp, nên đích vừa lấy ra không được tính. `generated` đếm mọi bước hợp lệ sinh ra trước khi lọc trạng thái trùng, không tính trạng thái xuất phát.
+
+Thời gian tìm đường tính bằng mili giây, từ trước khi gọi thuật toán đến khi thuật toán trả kết quả. Thời gian đọc bản đồ, replay và in kết quả nằm ngoài khoảng đo.
+
+Mỗi lần tìm đường có giới hạn mặc định 10 giây, có thể đổi bằng `--timeout`. Thuật toán kiểm tra giới hạn trước mỗi lần lấy nút để xét. Nếu hết giờ khi còn nút chờ, chương trình báo `TIMEOUT` và giữ các chỉ số đã ghi. Dùng `--timeout 0` để thử nhánh này.
+
+Bộ nhớ đỉnh là mức cấp phát Python cao nhất mà `tracemalloc` ghi nhận trong khoảng chạy thuật toán, tính bằng MiB. Số này khác tổng RAM của tiến trình. Công cụ theo dõi có thể làm thời gian đo tăng, nên hãy bật cùng chế độ đo khi so sánh các thuật toán.
+
+Giới hạn bộ nhớ mặc định là 128 MiB, có thể đổi bằng `--memory-mib`. Trước khi lấy mỗi nút, thuật toán kiểm tra mức đỉnh mà `tracemalloc` ghi được. Nếu đã chạm giới hạn, chương trình báo `OUT_OF_MEMORY` và vẫn in số liệu đã ghi. Đây là giới hạn do chương trình kiểm tra định kỳ. Dùng `--memory-mib 0` để thử.
 
 ## Tệp đang dùng
 
@@ -34,3 +56,22 @@ Chương trình in `SOLVED`, chuỗi hướng đi, số bước và chi phí sau
 | `requirements.txt` | Danh sách phụ thuộc. Chương trình dùng thư viện chuẩn. |
 
 Trong dữ liệu, `grid` là lưới (`.` là sàn, `#` là tường), `terrain` là chi phí đi vào từng ô, `start` là vị trí đầu, `depot` là trạm gốc và `targets` là danh sách điểm kiểm hàng. Tọa độ viết theo `[hàng, cột]`, đếm từ 0.
+
+Chương trình kiểm tra lưới chữ nhật, chi phí từ 1 đến 9, `start` trùng `depot` và từ 1 đến 8 mục tiêu riêng biệt trên ô đi được, ngoài trạm gốc. Ký hiệu `D` và `P` có thể xuất hiện trên lưới nếu khớp với trường tọa độ. Khi đầu vào sai, chương trình báo `INVALID` trước khi tìm đường. Ví dụ thử riêng:
+
+```powershell
+python -X utf8 main.py tests/invalid_target.json --algorithm bfs
+```
+
+## Bản đồ thực nghiệm 01–06
+
+Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs` hoặc `--algorithm dfs`. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
+
+| Bản đồ | Lưới / mục tiêu | Điều cần kiểm tra |
+|---|---|---|
+| `map01_trong_so.json` | 8×8 / 2 | Đường thẳng qua ô 7 và 8 ít bước nhưng đắt. BFS cho 8 bước, chi phí 34. |
+| `map02_duong_vong.json` | 8×8 / 2 | Vách giữa buộc robot vòng qua hàng 5 hoặc thấp hơn. BFS cho 24 bước, chi phí 24. |
+| `map03_vo_nghiem.json` | 8×8 / 2 | Một mục tiêu nằm trên sàn nhưng bị tường bao kín. Kết quả là `UNSOLVABLE`. |
+| `map04_ba_muc_tieu.json` | 10×10 / 3 | Ba mục tiêu và trạm tạo thành hình vuông trên sàn giá 1. BFS cho 16 bước, chi phí 16. |
+| `map05_phi_ve_tram.json` | 8×8 / 2 | Hành lang có phí khác nhau, ô trạm giá 4. Phí trạm chỉ tính khi robot đi vào. Đường ít bước nhất có 8 bước, chi phí 22. |
+| `map06_nam_muc_tieu.json` | 12×12 / 5 | Lưới có kệ chắn, nhiều mức giá và 5 mục tiêu. Replay phải xác nhận ghé đủ cả 5 rồi về trạm. |

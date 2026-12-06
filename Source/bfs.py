@@ -1,21 +1,35 @@
 from collections import deque
 
 from .engine import is_goal, neighbors
+from .limits import check_memory_limit, check_timeout
 
 
 # Tìm chuỗi hướng đi ít bước nhất, trả về None nếu không có đường.
-def bfs(warehouse):
+def bfs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None):
+    if stats is None:
+        stats = {}
+    stats["expanded"] = 0
+    stats["generated"] = 0
+
     row, col = warehouse["start"]
     start = (row, col, 0)
     queue = deque([start])
     parents = {start: None}
 
     while queue:
+        check_timeout(deadline)
+        check_memory_limit(memory_limit_mib)
         state = queue.popleft()
         if is_goal(warehouse, state):
             return build_path(parents, state)
 
-        for direction, next_state, _ in neighbors(warehouse, state):
+        moves = neighbors(warehouse, state)
+        if trace is not None:
+            trace.append(state)
+        stats["expanded"] += 1
+        stats["generated"] += len(moves)
+
+        for direction, next_state, _ in moves:
             if next_state not in parents:
                 parents[next_state] = (state, direction)
                 queue.append(next_state)

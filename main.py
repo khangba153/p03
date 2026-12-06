@@ -1,8 +1,8 @@
 import argparse
-
-from Source.bfs import bfs
-from Source.dfs import dfs
-from Source.engine import load_map, replay
+import json
+import math
+from Source.engine import load_map
+from Source.runner import ALGORITHMS, DEFAULT_MEMORY_MIB, DEFAULT_TIMEOUT, run_search
 
 
 # In bản đồ, trạm gốc, các điểm kiểm hàng và chi phí từng ô.
@@ -20,33 +20,57 @@ def show_map(warehouse):
 def main():
     parser = argparse.ArgumentParser(description="Tìm đường cho robot trong kho.")
     parser.add_argument("map_file", nargs="?", default="tests/sample.json")
-    parser.add_argument("--algorithm", choices=["bfs", "dfs"])
+    parser.add_argument("--algorithm", choices=ALGORITHMS)
+    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="Giới hạn tìm đường bằng giây.")
+    parser.add_argument("--memory-mib", type=float, default=DEFAULT_MEMORY_MIB, help="Giới hạn bộ nhớ tìm đường bằng MiB.")
+    parser.add_argument("--gui", action="store_true", help="Mở cửa sổ minh họa.")
     args = parser.parse_args()
+    if not math.isfinite(args.timeout) or args.timeout < 0:
+        parser.error("--timeout phải là số giây hữu hạn và không âm.")
+    if not math.isfinite(args.memory_mib) or args.memory_mib < 0:
+        parser.error("--memory-mib phải là số MiB hữu hạn và không âm.")
 
-    warehouse = load_map(args.map_file)
+    if args.gui:
+        from Source.gui import launch
+
+        launch(args.map_file, args.algorithm or "bfs", args.timeout, args.memory_mib)
+        return 0
+
+    try:
+        warehouse = load_map(args.map_file)
+    except json.JSONDecodeError as error:
+        print("Trạng thái: INVALID")
+        print(f"Tệp JSON sai cú pháp ở dòng {error.lineno}, cột {error.colno}.")
+        return 2
+    except (OSError, ValueError) as error:
+        print("Trạng thái: INVALID")
+        print(error)
+        return 2
     if args.algorithm is None:
         show_map(warehouse)
         return 0
 
-    if args.algorithm == "bfs":
-        actions = bfs(warehouse)
-    else:
-        actions = dfs(warehouse)
-
-    if actions is None:
-        print("Trạng thái: UNSOLVABLE")
-        return 0
-
-    completed, total_cost, message = replay(warehouse, actions)
-    if not completed:
-        print("Lỗi kiểm chứng:", message)
+    result = run_search(warehouse, args.algorithm, args.timeout, args.memory_mib)
+    if result["status"] == "REPLAY_ERROR":
+        print("Lỗi kiểm chứng:", result["message"])
         return 1
 
-    print("Trạng thái: SOLVED")
-    print("Đường đi:", " ".join(actions))
-    print("Số bước:", len(actions))
-    print("Chi phí:", total_cost)
+    print("Trạng thái:", result["status"])
+    if result["status"] == "SOLVED":
+        print("Đường đi:", " ".join(result["actions"]))
+        print("Tọa độ:", result["coordinates"])
+        print("Số bước:", len(result["actions"]))
+        print("Chi phí:", result["total_cost"])
+    show_stats(result)
     return 0
+
+
+# In số nút, thời gian và bộ nhớ đỉnh khi tìm đường.
+def show_stats(stats):
+    print("Số nút mở rộng (expanded):", stats["expanded"])
+    print("Số nút sinh ra (generated):", stats["generated"])
+    print(f"Thời gian tìm đường: {stats['elapsed_ms']:.3f} ms")
+    print(f"Bộ nhớ đỉnh: {stats['peak_mib']:.6f} MiB")
 
 
 if __name__ == "__main__":
