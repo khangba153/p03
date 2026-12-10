@@ -1,6 +1,6 @@
 # P03 · Warehouse Robot Route Planner
 
-Chương trình đọc bản đồ, tìm đường bằng BFS hoặc DFS và kiểm chứng đường bằng replay.
+Chương trình đọc bản đồ, tìm đường bằng BFS, DFS hoặc UCS và kiểm chứng đường bằng replay.
 
 ## Chạy lần đầu
 
@@ -19,6 +19,7 @@ Kết quả gồm lưới 5×5, trạm gốc `[0, 0]`, hai điểm kiểm hàng 
 ```powershell
 python -X utf8 main.py tests/sample.json --algorithm bfs
 python -X utf8 main.py tests/sample.json --algorithm dfs
+python -X utf8 main.py tests/maps/map01_trong_so.json --algorithm ucs
 ```
 
 ## Mở giao diện
@@ -27,11 +28,13 @@ python -X utf8 main.py tests/sample.json --algorithm dfs
 python -X utf8 main.py --gui
 ```
 
-Chọn bản đồ và BFS hoặc DFS, rồi bấm **Chạy**. Dùng **Tìm kiếm** để phát thứ tự mở rộng các trạng thái và xem mask. Dùng **Đường đi** để xem vệt hành trình đã được replay xác nhận, tọa độ và chi phí theo bước. Các nút **Từng bước**, **Phát**, **Tạm dừng** và **Về đầu** điều khiển chế độ đang chọn. Có thể mở một file khác bằng **Mở JSON…**. GUI dùng Tkinter; nếu bản Python không có Tkinter, vẫn có thể chạy chế độ Terminal.
+Chọn bản đồ và BFS, DFS hoặc UCS, rồi bấm **Chạy**. Dùng **Tìm kiếm** để phát thứ tự mở rộng các trạng thái và xem mask. Dùng **Đường đi** để xem vệt hành trình đã được replay xác nhận, tọa độ và chi phí theo bước. Các nút **Từng bước**, **Phát**, **Tạm dừng** và **Về đầu** điều khiển chế độ đang chọn. Có thể mở một file khác bằng **Mở JSON…**. GUI dùng Tkinter; nếu bản Python không có Tkinter, vẫn có thể chạy chế độ Terminal.
 
 Khung kết quả của GUI hiển thị thời gian tìm đường và bộ nhớ đỉnh. GUI lưu thêm vết tìm kiếm để phát lại. Khi lấy số liệu báo cáo, chạy bằng Terminal để tránh tính phần lưu vết vào thời gian và bộ nhớ.
 
 ## Đọc kết quả
+
+BFS tìm lời giải có ít bước nhất; UCS tối ưu tổng terrain cost. DFS là thuật toán baseline và không bảo đảm tối ưu số bước hoặc tổng chi phí. Với bản đồ có trọng số, hai thuật toán BFS và UCS có thể trả về các hành trình khác nhau.
 
 Chương trình in `SOLVED`, chuỗi hướng đi, tọa độ, số bước và chi phí sau khi replay xác nhận đường hợp lệ. Danh sách tọa độ có cả ô xuất phát và giữ các ô đi qua nhiều lần. Nếu thuật toán trả `None`, chương trình in `UNSOLVABLE`.
 
@@ -51,7 +54,7 @@ Giới hạn bộ nhớ mặc định là 128 MiB, có thể đổi bằng `--me
 |---|---|
 | `main.py` | Đọc lệnh, hiển thị bản đồ hoặc kết quả tìm đường. |
 | `Source/engine.py` | Đọc JSON, xử lý di chuyển và kiểm chứng đường bằng replay. |
-| `Source/bfs.py`, `Source/dfs.py` | Hai thuật toán tìm đường. |
+| `Source/bfs.py`, `Source/dfs.py`, `Source/ucs.py` | Các thuật toán BFS, DFS và UCS. |
 | `tests/sample.json` | Bản đồ mẫu từ đề P03. |
 | `requirements.txt` | Danh sách phụ thuộc. Chương trình dùng thư viện chuẩn. |
 
@@ -65,11 +68,11 @@ python -X utf8 main.py tests/invalid_target.json --algorithm bfs
 
 ## Bản đồ thực nghiệm 01–06
 
-Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs` hoặc `--algorithm dfs`. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
+Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs`, `--algorithm dfs` hoặc `--algorithm ucs`. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
 
 | Bản đồ | Lưới / mục tiêu | Điều cần kiểm tra |
 |---|---|---|
-| `map01_trong_so.json` | 8×8 / 2 | Đường thẳng qua ô 7 và 8 ít bước nhưng đắt. BFS cho 8 bước, chi phí 34. |
+| `map01_trong_so.json` | 8×8 / 2 | Đường ngắn qua ô 7 và 8 có 8 bước, chi phí 34 (BFS); UCS chọn đường vòng 12 bước, chi phí tối ưu 12. |
 | `map02_duong_vong.json` | 8×8 / 2 | Vách giữa buộc robot vòng qua hàng 5 hoặc thấp hơn. BFS cho 24 bước, chi phí 24. |
 | `map03_vo_nghiem.json` | 8×8 / 2 | Một mục tiêu nằm trên sàn nhưng bị tường bao kín. Kết quả là `UNSOLVABLE`. |
 | `map04_ba_muc_tieu.json` | 10×10 / 3 | Ba mục tiêu và trạm tạo thành hình vuông trên sàn giá 1. BFS cho 16 bước, chi phí 16. |
