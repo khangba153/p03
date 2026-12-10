@@ -49,6 +49,7 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
         "message": message,
         "expanded": stats["expanded"],
         "generated": stats["generated"],
+        "trace_costs": stats.get("trace_costs", []),
         "elapsed_ms": elapsed_ms,
         "peak_mib": peak_bytes / (1024 * 1024),
     }
