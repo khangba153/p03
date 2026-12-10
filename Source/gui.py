@@ -583,7 +583,7 @@ class RobotWindow:
         self.update_buttons()
         self.draw()
 
-        def draw(self, event=None):
+    def draw(self, event=None):
         canvas = self.canvas
         canvas.delete("all")
         if self.warehouse is None:
