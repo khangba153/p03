@@ -3,6 +3,7 @@ import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, ttk
+from tkinter import font as tkfont
 
 from .engine import load_map
 from .runner import ALGORITHMS, run_search
@@ -24,6 +25,40 @@ ALGORITHM_KEYS = {
     label: key for key, label in ALGORITHM_LABELS.items()
 }
 
+METRIC_LABELS = {
+    "depth": "d",
+    "g": "g",
+    "h": "h",
+    "f": "f",
+}
+METRIC_DESCRIPTIONS = {
+    "depth": "d(s) – số bước từ depot đến trạng thái.",
+    "g": "g(s) – chi phí đã đi từ depot đến trạng thái.",
+    "h": "h(s) – ước lượng chi phí còn lại.",
+    "f": "f(s) – giá trị ưu tiên, bằng g(s) + h(s).",
+}
+
+# Mỗi cột của khung trace là (độ rộng, căn lề); tiêu đề và dữ liệu dùng chung.
+COORD_COLUMN = (10, "<")
+METRIC_COLUMN = (6, ">")
+ROUTE_COLUMNS = [(4, ">"), COORD_COLUMN, (4, ">"), (6, ">")]
+ROUTE_HEADER = ["Bước", "(hàng,cột)", "Phí", "g"]
+
+
+# Đổi số thực thành chuỗi gọn để không tràn độ rộng cột.
+def format_value(value):
+    if isinstance(value, float):
+        return f"{value:g}"
+    return str(value)
+
+
+# Ghép các ô thành một dòng có độ rộng cố định theo khai báo cột.
+def format_row(values, columns):
+    return " ".join(
+        f"{format_value(value):{align}{width}}"
+        for value, (width, align) in zip(values, columns)
+    )
+
 
 # Giữ bản đồ, kết quả và vị trí phát lại đang hiện trên cửa sổ.
 class RobotWindow:
@@ -41,7 +76,6 @@ class RobotWindow:
         self.summary = tk.StringVar()
         self.frame_info = tk.StringVar()
         self.detail_title = tk.StringVar()
-        self.detail_columns = tk.StringVar()
         self.frame = -1
         self.timer = None
         self.trace = []
@@ -53,6 +87,10 @@ class RobotWindow:
         self.is_searching = False
         self.poll_id = None
         self.search_thread = None
+
+        # Font đơn cách của hệ thống, có trên mọi nền tảng, để các cột thẳng hàng.
+        self.mono = tkfont.nametofont("TkFixedFont").copy()
+        self.mono.configure(size=9)
 
         root.title("P03 · Robot kho")
         height = min(720, max(590, root.winfo_screenheight() - 80))
@@ -170,21 +208,17 @@ class RobotWindow:
             font=("Segoe UI", 12, "bold"), wraplength=260
         ).grid(row=3, column=0, sticky="w")
 
-        ttk.Label(
-            side, textvariable=self.detail_columns,
-            font=("Consolas", 9)
-        ).grid(row=4, column=0, sticky="w", pady=(4, 0))
-
+        # Dòng 0 của Listbox là tiêu đề cột, 6 dòng sau là trạng thái gần nhất.
         self.trace_box = tk.Listbox(
-            side, height=7, width=39, selectmode="browse",
-            bg=CARD, fg=DARK, font=("Consolas", 9)
+            side, height=7, width=46, selectmode="browse",
+            bg=CARD, fg=DARK, font=self.mono
         )
-        self.trace_box.grid(row=5, column=0, sticky="w", pady=(5, 9))
+        self.trace_box.grid(row=4, column=0, sticky="w", pady=(5, 9))
 
         ttk.Label(
             side, textvariable=self.frame_info, wraplength=260,
             justify="left"
-        ).grid(row=6, column=0, sticky="w")
+        ).grid(row=5, column=0, sticky="w")
 
         legend = ttk.Label(
             self.root,
@@ -263,7 +297,9 @@ class RobotWindow:
         )
         self.active_algorithm = algorithm
         warehouse = self.warehouse
+        # Thuật toán ghi vào hai list này cùng lúc, mỗi lần lấy một state ra mở rộng.
         trace = self.trace
+        trace_metrics = self.trace_metrics
 
         self.status.set("Đang tìm kiếm…")
         self.status_label.configure(fg="#8a641d")
@@ -280,7 +316,7 @@ class RobotWindow:
             try:
                 result = run_search(
                     warehouse, algorithm, self.timeout,
-                    self.memory_mib, trace
+                    self.memory_mib, trace, trace_metrics
                 )
             except Exception as error:
                 result = {
@@ -333,7 +369,9 @@ class RobotWindow:
     # Hiển thị kết quả, ưu tiên hành trình đã được replay xác nhận.
     def finish_search(self, result):
         self.result = result
-        self.trace_metrics = result.get("trace_metrics", [])
+        # Nếu runner trả metric trong result thay vì ghi vào list, vẫn nhận.
+        if not self.trace_metrics:
+            self.trace_metrics = result.get("trace_metrics", [])
         self.active_algorithm = result.get("algorithm", self.active_algorithm)
         status = result.get("status", "ERROR")
         status_text = {
@@ -475,71 +513,65 @@ class RobotWindow:
             state="normal" if has_route else "disabled"
         )
 
+    # Lấy tên các metric từ dòng metric đầu tiên không rỗng.
+    def metric_fields(self):
+        for metrics in self.trace_metrics:
+            if metrics:
+                return tuple(metrics.keys())
+        return ()
+
     # Hiển thị trace theo metric mà thuật toán đã ghi nhận.
     def show_frame(self):
         self.trace_box.delete(0, tk.END)
         frames = self.frames()
         search = self.mode.get() == "search"
+        mask_width = (
+            len(self.warehouse["targets"]) if self.warehouse is not None else 0
+        )
 
-        metric_labels = {
-            "depth": "d",
-            "g": "g",
-            "h": "h",
-            "f": "f",
-        }
-        metric_descriptions = {
-            "depth": "d(s) – số bước từ depot đến trạng thái.",
-            "g": "g(s) – chi phí đã đi từ depot đến trạng thái.",
-            "h": "h(s) – ước lượng chi phí còn lại.",
-            "f": "f(s) – giá trị ưu tiên, bằng g(s) + h(s).",
-        }
-
+        # Khai báo cột một lần, dùng cho cả tiêu đề lẫn dữ liệu.
         if search:
             self.detail_title.set("Thứ tự mở rộng · Không phải hành trình")
-            metric_fields = ()
-            for metrics in self.trace_metrics:
-                if metrics:
-                    metric_fields = tuple(metrics.keys())
-                    break
-            metric_headers = " ".join(
-                f"{metric_labels.get(name, name):>5}"
-                for name in metric_fields
+            fields = self.metric_fields()
+            columns = (
+                [(4, ">"), COORD_COLUMN, (max(4, mask_width), "<")]
+                + [METRIC_COLUMN] * len(fields)
             )
-            suffix = f" {metric_headers}" if metric_headers else ""
-            self.detail_columns.set(f"STT  (hàng, cột) Mask{suffix}")
+            header = (
+                ["STT", "(hàng,cột)", "Mask"]
+                + [METRIC_LABELS.get(name, name) for name in fields]
+            )
         else:
             self.detail_title.set("Hành trình tìm được · Đã kiểm chứng")
-            self.detail_columns.set("Bước (hàng, cột) Phí     g")
+            fields = ()
+            columns = ROUTE_COLUMNS
+            header = ROUTE_HEADER
+
+        self.trace_box.insert(tk.END, format_row(header, columns))
+        self.trace_box.itemconfig(0, fg=GREEN)
 
         if search and self.frame >= 0 and frames:
-            width = len(self.warehouse["targets"])
             first_visible = max(0, self.frame - 5)
             for index in range(first_visible, self.frame + 1):
                 row, col, mask = frames[index]
-                line = (
-                    f"{index + 1:>3}  ({row:>2}, {col:>2}) "
-                    f"{mask:0{width}b}"
-                )
                 metrics = (
                     self.trace_metrics[index]
                     if index < len(self.trace_metrics) else {}
                 )
-                if metric_fields:
-                    values = " ".join(
-                        f"{metrics.get(name, '-'):>5}"
-                        for name in metric_fields
-                    )
-                    line += f" {values}"
-                self.trace_box.insert(tk.END, line)
+                values = (
+                    [index + 1, f"({row},{col})", f"{mask:0{mask_width}b}"]
+                    + [metrics.get(name, "-") for name in fields]
+                )
+                self.trace_box.insert(tk.END, format_row(values, columns))
             self.trace_box.selection_set(tk.END)
 
             row, col, mask = frames[self.frame]
             bit_mapping = ", ".join(
                 f"{chr(ord('A') + index)}=bit {index}"
-                for index in range(width)
+                for index in range(mask_width)
             )
             details = (
-                f"Mask: {mask:0{width}b}. {bit_mapping}; "
+                f"Mask: {mask:0{mask_width}b}. {bit_mapping}; "
                 "bit có giá trị 1 nghĩa là đã ghé mục tiêu."
             )
             metrics = (
@@ -547,9 +579,11 @@ class RobotWindow:
                 if self.frame < len(self.trace_metrics) else {}
             )
             for name, value in metrics.items():
-                description = metric_descriptions.get(name)
+                description = METRIC_DESCRIPTIONS.get(name)
                 if description is not None:
-                    details += f"\n{description} Giá trị: {value}."
+                    details += (
+                        f"\n{description} Giá trị: {format_value(value)}."
+                    )
             self.frame_info.set(
                 f"Trạng thái {self.frame + 1}/{len(frames)}. "
                 "Danh sách chỉ hiển thị tối đa 6 trạng thái gần nhất.\n"
@@ -565,11 +599,11 @@ class RobotWindow:
 
             for index in range(max(0, self.frame - 5), self.frame + 1):
                 row, col = frames[index]
-                self.trace_box.insert(
-                    tk.END,
-                    f"{index:>4}  ({row}, {col})"
-                    f" {route_fees[index]:>3} {route_costs[index]:>5}"
-                )
+                values = [
+                    index, f"({row},{col})",
+                    route_fees[index], route_costs[index]
+                ]
+                self.trace_box.insert(tk.END, format_row(values, columns))
             self.trace_box.selection_set(tk.END)
 
             row, col = frames[self.frame]
@@ -714,7 +748,6 @@ class RobotWindow:
             canvas.create_oval(
                 x1, y1, x2, y2, fill=CARD, outline=CARD
             )
-
 
 
 # Mở cửa sổ ứng dụng từ lệnh python main.py --gui.
