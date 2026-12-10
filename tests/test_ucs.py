@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from Source.engine import load_map, replay
 from Source.ucs import ucs
+from Source.runner import ALGORITHMS, run_search
 
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -69,6 +70,16 @@ class UcsTests(unittest.TestCase):
         self.assertEqual(actions, ["B", "A-cheaper", "C", "Goal"])
         self.assertEqual(trace.count(state_a), 1)
         self.assertEqual(stats["expanded"], 4)
+
+
+    def test_runner_registers_ucs_and_replay_checks_result(self):
+        warehouse = load_map(TESTS_DIR / "maps" / "map01_trong_so.json")
+
+        result = run_search(warehouse, "ucs", 10.0, 128.0)
+
+        self.assertIs(ALGORITHMS["ucs"], ucs)
+        self.assertEqual(result["status"], "SOLVED")
+        self.assertEqual(result["total_cost"], 12)
 
 
 if __name__ == "__main__":
