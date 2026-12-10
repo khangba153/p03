@@ -60,6 +60,7 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
         "generated": stats["generated"],
         "trace_costs": stats.get("trace_costs", []),
         "trace_heuristics": stats.get("trace_heuristics", []),
+        "trace_metrics": stats.get("trace_metrics", []),
         "heuristic_ms": stats.get("heuristic_ms", 0.0),
         "mst_cache_hits": stats.get("mst_cache_hits", 0),
         "mst_cache_misses": stats.get("mst_cache_misses", 0),
