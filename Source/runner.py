@@ -4,8 +4,9 @@ import tracemalloc
 from .bfs import bfs
 from .dfs import dfs
 from .engine import replay
+from .ucs import ucs
 
-ALGORITHMS = {"bfs": bfs, "dfs": dfs}
+ALGORITHMS = {"bfs": bfs, "dfs": dfs, "ucs": ucs}
 DEFAULT_TIMEOUT = 10.0
 DEFAULT_MEMORY_MIB = 128.0
 
@@ -48,6 +49,7 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
         "message": message,
         "expanded": stats["expanded"],
         "generated": stats["generated"],
+        "trace_costs": stats.get("trace_costs", []),
         "elapsed_ms": elapsed_ms,
         "peak_mib": peak_bytes / (1024 * 1024),
     }
