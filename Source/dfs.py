@@ -16,7 +16,7 @@ def dfs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None)
     start = (row, col, 0)
     stack = [start]
     parents = {start: None}
-    depths = {start: 0}
+    depths = {start: 0} if trace is not None else None
 
     while stack:
         check_timeout(deadline)
@@ -35,7 +35,8 @@ def dfs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None)
         for direction, next_state, _ in moves:
             if next_state not in parents:
                 parents[next_state] = (state, direction)
-                depths[next_state] = depths[state] + 1
+                if trace is not None:
+                    depths[next_state] = depths[state] + 1
                 stack.append(next_state)
 
     return None
