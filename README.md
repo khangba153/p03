@@ -101,18 +101,34 @@ uv run --no-project python -m unittest discover -s tests -p "test_*.py" -v
 
 Bộ kiểm thử bao gồm tính tối ưu của UCS/A*, heuristic MST, tính admissible trên các trạng thái của bản đồ mẫu, cache hit/miss, stale entry và tích hợp runner kèm replay. GitHub Actions cũng chạy toàn bộ bộ `unittest` khi có push hoặc pull request. `map07` và `map09` kiểm tra UCS chọn đường dài hơn nhưng rẻ hơn; `map08` cô lập việc thu thập bốn mục tiêu và quay lại qua các hành lang chung trên bản đồ chi phí đồng nhất. Bộ dữ liệu hiện có 9 bản đồ; vẫn cần bổ sung ít nhất 3 bản đồ và thêm một trường hợp vô nghiệm do tường để hoàn thành checklist 12 bản đồ của đề.
 
-## Bản đồ thực nghiệm 01–09
+## Bản đồ thực nghiệm 01–12
 
-Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs`, `--algorithm dfs`, `--algorithm ucs`, `--algorithm astar-zero` hoặc `--algorithm astar-mst`. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
+Bộ thực nghiệm gồm 12 bản đồ 8×8 đến 16×16, mỗi bản đồ có 2–5 mục tiêu. Tối thiểu ba map có terrain cost không đồng nhất; hai map được thiết kế vô nghiệm do tường. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
 
-| Bản đồ | Lưới / mục tiêu | Điều cần kiểm tra |
-|---|---|---|
-| `map01_trong_so.json` | 8×8 / 2 | Đường ngắn qua ô 7 và 8 có 8 bước, chi phí 34 (BFS); UCS chọn đường vòng 12 bước, chi phí tối ưu 12. |
-| `map02_duong_vong.json` | 8×8 / 2 | Vách giữa buộc robot vòng qua hàng 5 hoặc thấp hơn. BFS cho 24 bước, chi phí 24. |
-| `map03_vo_nghiem.json` | 8×8 / 2 | Một mục tiêu nằm trên sàn nhưng bị tường bao kín. Kết quả là `UNSOLVABLE`. |
-| `map04_ba_muc_tieu.json` | 10×10 / 3 | Ba mục tiêu và trạm tạo thành hình vuông trên sàn giá 1. BFS cho 16 bước, chi phí 16. |
-| `map05_phi_ve_tram.json` | 8×8 / 2 | Hành lang có phí khác nhau, ô trạm giá 4. Phí trạm chỉ tính khi robot đi vào. Đường ít bước nhất có 8 bước, chi phí 22. |
-| `map06_nam_muc_tieu.json` | 12×12 / 5 | Lưới có kệ chắn, nhiều mức giá và 5 mục tiêu. Replay phải xác nhận ghé đủ cả 5 rồi về trạm. |
-| `map07_ucs_detour.json` | 8×8 / 3 | Một vòng đường cost 1 nối depot với cả ba mục tiêu; mọi ô còn lại cost 5. BFS chọn 20 bước, cost 68; UCS chọn 26 bước, cost 26. |
-| `map08_ucs_four_targets.json` | 10×10 / 4 | Mê cung dạng nhánh với bốn mục tiêu ở cuối hành lang; robot phải quay lại các hành lang chung. Mọi ô đi được cost 1; BFS và UCS đều cho 36 bước, cost 36. |
-| `map09_ucs_five_targets.json` | 12×12 / 5 | Năm mục tiêu, tường tạo các lối nối và terrain chia thành nhiều vùng cost 1–9. BFS cho 38 bước, cost 152; UCS chọn 56 bước, cost 104. |
+| Bản đồ | Lưới / mục tiêu | Kịch bản cần quan sát |
+|---|---:|---|
+| `map01_trong_so.json` | 8×8 / 2 | Đường ít bước đi qua ô giá 7 và 8: BFS có 8 bước, cost 34; UCS chọn đường vòng 12 bước, cost 12. Phân biệt tối ưu số bước và tối ưu chi phí. |
+| `map02_duong_vong.json` | 8×8 / 2 | Vách giữa buộc robot đi vòng. Kiểm tra khả năng tìm đường khi khoảng cách Manhattan không phải đường đi thực tế. |
+| `map03_vo_nghiem.json` | 8×8 / 2 | Một mục tiêu bị tường bao kín. Tất cả thuật toán phải kết luận `UNSOLVABLE`. |
+| `map04_ba_muc_tieu.json` | 10×10 / 3 | Ba mục tiêu trên lưới trống, cost đồng nhất. Làm baseline cho bài toán nhiều mục tiêu nhưng không có chênh lệch terrain. |
+| `map05_phi_ve_tram.json` | 8×8 / 2 | Hành lang có phí khác nhau và depot cost 4. Phí depot chỉ tính khi robot đi vào, không tính ở trạng thái xuất phát. |
+| `map06_nam_muc_tieu.json` | 12×12 / 5 | Nhiều mục tiêu, kệ chắn và vùng terrain khác giá. Kiểm tra replay ghé đủ cả năm mục tiêu rồi quay về depot. |
+| `map07_ucs_detour.json` | 8×8 / 3 | Vòng đường cost 1 nối depot với ba mục tiêu, phần còn lại cost 5. BFS: 20 bước / cost 68; UCS: 26 bước / cost 26. Đường rẻ nhất có thể dài hơn. |
+| `map08_ucs_four_targets.json` | 10×10 / 4 | Bốn nhánh chung hành lang, mọi ô cost 1. Robot phải quay lại các hành lang đã đi; BFS và UCS có 36 bước / cost 36. |
+| `map09_ucs_five_targets.json` | 12×12 / 5 | Năm mục tiêu, tường và các vùng terrain cost 1–9. BFS: 38 bước / cost 152; UCS: 56 bước / cost 104. |
+| `map10_uniform_five_targets.json` | 14×14 / 5 | Lưới mở, mọi ô cost 1. BFS, UCS và A* h=0: 54 bước / cost 54 / 6.189 trạng thái mở rộng. A* Manhattan + MST: cùng lời giải tối ưu nhưng chỉ mở rộng 769 trạng thái. DFS tìm được lời giải nhưng đi 240 bước. |
+| `map11_astar_maze_weighted.json` | 16×16 / 5 | Mê cung có bốn vách dọc với cửa nối lệch nhau và nhiều vùng terrain. BFS và UCS đều đi 148 bước, nhưng cost lần lượt là 298 và 243. A* MST giữ cost 243, mở rộng 5.192 trạng thái so với 6.186 của A* h=0. |
+| `map12_vo_nghiem_phan_khu.json` | 12×12 / 3 | Vách tường chia map thành hai khu không kết nối; một mục tiêu nằm ở khu robot không thể tới. Tất cả thuật toán phải trả về `UNSOLVABLE`. Đây là ca vô nghiệm thứ hai, khác với mục tiêu bị bao kín ở map03. |
+
+### Cách dùng bộ map để so sánh
+
+Không có một thuật toán tốt nhất cho mọi map. Hãy chọn map theo câu hỏi thực nghiệm:
+
+- **Muốn ít bước nhất:** dùng map01 hoặc map11 để thấy BFS tối ưu số bước nhưng không đảm bảo tổng terrain cost nhỏ nhất. Trên map11, BFS và UCS có cùng 148 bước, nhưng UCS giảm chi phí từ 298 xuống 243.
+- **Muốn thấy A* có thực sự đáng dùng không:** so sánh A* h=0 với A* Manhattan + MST trên cùng một map. Map10 cho thấy heuristic mạnh khi không gian mở và các mục tiêu phân tán: số trạng thái mở rộng giảm từ 6.189 xuống 769. Map11 cho thấy mức cải thiện chỉ còn khoảng 16% trong mê cung có tường, vì Manhattan bỏ qua các đoạn đường vòng bắt buộc.
+- **Muốn so sánh BFS, UCS và A* khi cost đồng nhất:** map04, map08 và map10. Khi mọi bước có cùng cost 1, tối ưu số bước cũng đồng nghĩa tối ưu tổng cost; A* h=0 hoạt động tương đương UCS về thứ tự ưu tiên.
+- **Muốn kiểm tra DFS:** map10 và map11 cho thấy DFS có thể tìm được lời giải nhanh theo số trạng thái mở rộng, nhưng đường tìm được không nhất thiết ngắn hoặc rẻ. Vì vậy không nên dùng số expanded đơn lẻ để kết luận DFS tốt hơn.
+- **Muốn kiểm tra tính đầy đủ:** map03 và map12. Không thuật toán nào được phép báo thành công khi có mục tiêu không thể tới.
+- **Muốn đo cache MST:** chạy `astar-mst` và `astar-mst-no-cache` trên cùng map. So sánh cost và số expanded để xác nhận kết quả tìm kiếm không đổi; sau đó so sánh heuristic time và tổng elapsed time để thấy lợi ích hiệu năng của cache.
+
+Số trạng thái mở rộng và sinh ra là các chỉ số xác định theo thứ tự tìm kiếm; thời gian chạy phụ thuộc máy và môi trường. Không kết luận thuật toán nhanh hơn chỉ từ một map hoặc chỉ từ số expanded: cần xem đồng thời mục tiêu tối ưu (steps hay cost), expanded, generated, thời gian heuristic và elapsed time. GUI phù hợp để quan sát thứ tự tìm kiếm; dùng Terminal và cùng cấu hình đo để lập bảng benchmark chính thức.
