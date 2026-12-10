@@ -66,6 +66,16 @@ Chương trình kiểm tra lưới chữ nhật, chi phí từ 1 đến 9, `star
 python -X utf8 main.py tests/invalid_target.json --algorithm bfs
 ```
 
+## Kiểm thử UCS
+
+Chạy các kiểm thử bằng thư viện `unittest` có sẵn trong Python:
+
+```powershell
+uv run --no-project python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+Bộ kiểm thử hiện bao gồm bản đồ trọng số, bản đồ có chi phí đồng đều, trường hợp vô nghiệm, entry cũ trong priority queue và tích hợp UCS qua runner kèm replay.
+
 ## Bản đồ thực nghiệm 01–06
 
 Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs`, `--algorithm dfs` hoặc `--algorithm ucs`. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
