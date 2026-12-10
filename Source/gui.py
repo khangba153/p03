@@ -202,7 +202,7 @@ class RobotWindow:
             self.warehouse = load_map(path)
         except (ValueError, OSError) as error:
             self.clear_result()
-            self.status.set("INVALID")
+            self.status.set("Bản đồ không hợp lệ (INVALID)")
             self.status_label.configure(fg="#a42c2c")
             self.summary.set(str(error))
             return
@@ -468,7 +468,7 @@ class RobotWindow:
                 f"Trạng thái {self.frame + 1}/{len(frames)}. "
                 "Danh sách chỉ hiển thị tối đa 6 trạng thái gần nhất.\n"
                 f"Mask: {mask:0{width}b}. {bit_mapping}; "
-                "bit 1 nghĩa là đã ghé mục tiêu."
+                "bit có giá trị 1 nghĩa là đã ghé mục tiêu."
             )
         elif not search and frames:
             cost = sum(
