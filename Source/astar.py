@@ -34,6 +34,7 @@ def astar_search(
     if trace is not None:
         stats["trace_costs"] = []
         stats["trace_heuristics"] = []
+        stats["trace_metrics"] = []
 
     def estimate(state):
         started = time.perf_counter()
@@ -71,6 +72,11 @@ def astar_search(
             trace.append(state)
             stats["trace_costs"].append(current_g)
             stats["trace_heuristics"].append(current_h)
+            stats["trace_metrics"].append({
+                "g": current_g,
+                "h": current_h,
+                "f": current_g + current_h,
+            })
 
         moves = neighbors(warehouse, state)
         stats["expanded"] += 1
