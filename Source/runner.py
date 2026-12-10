@@ -1,12 +1,20 @@
 import time
 import tracemalloc
 
+from .astar import astar_mst, astar_mst_no_cache, astar_zero
 from .bfs import bfs
 from .dfs import dfs
 from .engine import replay
 from .ucs import ucs
 
-ALGORITHMS = {"bfs": bfs, "dfs": dfs, "ucs": ucs}
+ALGORITHMS = {
+    "bfs": bfs,
+    "dfs": dfs,
+    "ucs": ucs,
+    "astar-zero": astar_zero,
+    "astar-mst": astar_mst,
+    "astar-mst-no-cache": astar_mst_no_cache,
+}
 DEFAULT_TIMEOUT = 10.0
 DEFAULT_MEMORY_MIB = 128.0
 
@@ -43,6 +51,7 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
 
     return {
         "status": status,
+        "algorithm": algorithm,
         "actions": actions,
         "coordinates": coordinates,
         "total_cost": total_cost,
@@ -50,6 +59,12 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
         "expanded": stats["expanded"],
         "generated": stats["generated"],
         "trace_costs": stats.get("trace_costs", []),
+        "trace_heuristics": stats.get("trace_heuristics", []),
+        "trace_metrics": stats.get("trace_metrics", []),
+        "heuristic_ms": stats.get("heuristic_ms", 0.0),
+        "mst_cache_hits": stats.get("mst_cache_hits", 0),
+        "mst_cache_misses": stats.get("mst_cache_misses", 0),
+        "mst_cache_enabled": algorithm == "astar-mst",
         "elapsed_ms": elapsed_ms,
         "peak_mib": peak_bytes / (1024 * 1024),
     }

@@ -71,6 +71,13 @@ def show_stats(stats):
     print("Số nút sinh ra (generated):", stats["generated"])
     print(f"Thời gian tìm đường: {stats['elapsed_ms']:.3f} ms")
     print(f"Bộ nhớ đỉnh: {stats['peak_mib']:.6f} MiB")
+    if stats.get("heuristic_ms", 0.0) > 0:
+        print(f"Thời gian tính heuristic: {stats['heuristic_ms']:.3f} ms")
+    if stats.get("algorithm") in ("astar-mst", "astar-mst-no-cache"):
+        cache_status = "bật" if stats.get("mst_cache_enabled") else "tắt"
+        print(f"MST cache: {cache_status}")
+        print("MST cache hits:", stats["mst_cache_hits"])
+        print("MST cache misses:", stats["mst_cache_misses"])
 
 
 if __name__ == "__main__":
