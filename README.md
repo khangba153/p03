@@ -33,12 +33,12 @@ python -X utf8 main.py --gui
 
 Chọn bản đồ và BFS, DFS, UCS hoặc một biến thể A*, rồi bấm **Chạy**. Tìm kiếm chạy ở luồng nền để cửa sổ không bị khóa; trong lúc đang tìm, lựa chọn bản đồ và thuật toán tạm thời bị khóa.
 
-- **Thứ tự mở rộng** phát các trạng thái thuật toán đã lấy ra để xét tiếp. Đây không phải đường robot sẽ đi. Cột **Mask** ghi các mục tiêu đã ghé: bit 0 là A, bit 1 là B, tiếp tục theo thứ tự mục tiêu trong JSON; bit có giá trị 1 nghĩa là đã ghé. Khi chọn **UCS**, cột **g** hiển thị chi phí tích lũy từ depot đến trạng thái đang xét. Với **A***, các cột **g**, **h**, **f** hiển thị chi phí đã đi, ước lượng còn lại và tổng ưu tiên. BFS và DFS không có các cột chi phí này.
-- **Hành trình tìm được** chỉ khả dụng khi có lời giải và replay đã xác nhận. Sau khi tìm thành công, GUI tự chuyển sang chế độ này. Danh sách hiển thị tọa độ và chi phí của từng bước; bước đầu tại depot có phí 0.
+- **Thứ tự mở rộng** phát các trạng thái thuật toán đã lấy ra để xét tiếp. Đây không phải đường robot sẽ đi. Cột **Mask** ghi các mục tiêu đã ghé: bit 0 là A, bit 1 là B, tiếp tục theo thứ tự mục tiêu trong JSON; bit có giá trị 1 nghĩa là đã ghé. BFS và DFS hiển thị **d** (độ sâu, số bước từ depot); **UCS** hiển thị **g** (chi phí đã đi); **A*** hiển thị **g**, **h**, **f = g + h**. Các cột được tạo từ metric mà thuật toán ghi vào trace, không phụ thuộc vào tên bản đồ.
+- **Hành trình tìm được** chỉ khả dụng khi có lời giải và replay đã xác nhận. Sau khi tìm thành công, GUI tự chuyển sang chế độ này. Danh sách hiển thị tọa độ, phí của bước và chi phí tích lũy; bước đầu tại depot có phí 0.
 - **Từng bước**, **Phát**, **Tạm dừng phát** và **Về đầu** điều khiển phát lại, không điều khiển thuật toán đang tìm kiếm. Khi chưa tìm được lời giải, chế độ hành trình sẽ bị khóa.
 - Số từ 1 đến 9 trong mỗi ô là chi phí đi vào ô đó. Ký hiệu D là depot; A, B, C… là các mục tiêu theo thứ tự trong JSON. Có thể mở bản đồ khác bằng **Mở JSON…**.
 
-Khi xem trace UCS, cột **g** là chi phí đã đi. Với A*, trace có các cột **g** (chi phí đã đi), **h** (ước lượng chi phí còn lại) và **f = g + h** (độ ưu tiên). Khung kết quả của A* còn hiển thị thời gian tính heuristic; A* MST hiển thị số lần cache hit/miss. Chọn `astar-mst-no-cache` để đối chiếu với phiên bản có cache.
+Trong trace, **d** là độ sâu của BFS/DFS, **g** là chi phí tích lũy của UCS, còn A* hiển thị **g**, **h** và **f = g + h**. Khung kết quả của A* còn hiển thị thời gian tính heuristic; A* MST hiển thị số lần cache hit/miss. Chọn `astar-mst-no-cache` để đối chiếu với phiên bản có cache.
 
 Khung kết quả giải thích số trạng thái **Mở rộng** (đã lấy ra để xét các bước tiếp theo) và số bước **Sinh ra** (các bước hợp lệ được tạo, có thể dẫn đến trạng thái đã gặp), cùng thời gian và bộ nhớ đỉnh. GUI lưu vết tìm kiếm để phát lại nên số liệu GUI không phù hợp làm benchmark chính thức; khi lập bảng thực nghiệm, chạy bằng Terminal. GUI dùng Tkinter; nếu bản Python không có Tkinter, vẫn có thể chạy chế độ Terminal.
 
