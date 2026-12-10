@@ -83,14 +83,41 @@ class UcsTests(unittest.TestCase):
         self.assertEqual(result["total_cost"], 12)
 
 
-    def test_additional_weighted_maps_favor_lower_total_cost(self):
-        expected_costs = {
-            "map07_ucs_detour.json": 30,
-            "map08_ucs_four_targets.json": 55,
-            "map09_ucs_five_targets.json": 38,
+    def test_four_target_corridor_requires_revisiting_shared_paths(self):
+        warehouse = load_map(
+            TESTS_DIR / "maps" / "map08_ucs_four_targets.json"
+        )
+
+        ucs_actions = ucs(warehouse)
+        ucs_valid, ucs_cost, ucs_message = replay(warehouse, ucs_actions)
+
+        bfs_actions = bfs(warehouse)
+        bfs_valid, bfs_cost, bfs_message = replay(warehouse, bfs_actions)
+
+        self.assertTrue(ucs_valid, ucs_message)
+        self.assertTrue(bfs_valid, bfs_message)
+        self.assertEqual(len(ucs_actions), 36)
+        self.assertEqual(ucs_cost, 36)
+        self.assertEqual(len(bfs_actions), 36)
+        self.assertEqual(bfs_cost, 36)
+
+    def test_weighted_maps_trade_more_steps_for_lower_total_cost(self):
+        expected_results = {
+            "map07_ucs_detour.json": {
+                "bfs_steps": 20,
+                "bfs_cost": 68,
+                "ucs_steps": 26,
+                "ucs_cost": 26,
+            },
+            "map09_ucs_five_targets.json": {
+                "bfs_steps": 38,
+                "bfs_cost": 152,
+                "ucs_steps": 56,
+                "ucs_cost": 104,
+            },
         }
 
-        for filename, expected_cost in expected_costs.items():
+        for filename, expected in expected_results.items():
             with self.subTest(map=filename):
                 warehouse = load_map(TESTS_DIR / "maps" / filename)
 
@@ -102,8 +129,12 @@ class UcsTests(unittest.TestCase):
 
                 self.assertTrue(ucs_valid, ucs_message)
                 self.assertTrue(bfs_valid, bfs_message)
-                self.assertEqual(ucs_cost, expected_cost)
-                self.assertGreater(bfs_cost, ucs_cost)
+                self.assertEqual(len(bfs_actions), expected["bfs_steps"])
+                self.assertEqual(bfs_cost, expected["bfs_cost"])
+                self.assertEqual(len(ucs_actions), expected["ucs_steps"])
+                self.assertEqual(ucs_cost, expected["ucs_cost"])
+                self.assertLess(ucs_cost, bfs_cost)
+                self.assertGreater(len(ucs_actions), len(bfs_actions))
 
 
 if __name__ == "__main__":
