@@ -29,7 +29,7 @@ class TraceMetricTests(unittest.TestCase):
                 metrics = result["trace_metrics"]
 
                 self.assertEqual(result["status"], "SOLVED")
-                self.assertIs(ALGORITHMS[algorithm], ALGORITHMS[algorithm])
+                self.assertIn(algorithm, ALGORITHMS)
                 self.assertEqual(len(metrics), len(trace))
                 self.assertTrue(metrics)
                 self.assertEqual(tuple(metrics[0].keys()), fields)
