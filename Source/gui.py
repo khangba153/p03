@@ -47,6 +47,7 @@ class RobotWindow:
         self.trace = []
         self.trace_costs = []
         self.trace_heuristics = []
+        self.trace_metrics = []
         self.result = None
         self.warehouse = None
         self.maps = {}
@@ -237,6 +238,7 @@ class RobotWindow:
         self.trace = []
         self.trace_costs = []
         self.trace_heuristics = []
+        self.trace_metrics = []
         self.active_algorithm = ALGORITHM_KEYS.get(
             self.algorithm.get(), self.algorithm.get().lower()
         )
@@ -257,6 +259,7 @@ class RobotWindow:
         self.trace = []
         self.trace_costs = []
         self.trace_heuristics = []
+        self.trace_metrics = []
         self.mode.set("search")
         self.frame = -1
         self.is_searching = True
@@ -338,6 +341,8 @@ class RobotWindow:
         self.result = result
         self.trace_costs = result.get("trace_costs", [])
         self.trace_heuristics = result.get("trace_heuristics", [])
+        self.trace_metrics = result.get("trace_metrics", [])
+        self.active_algorithm = result.get("algorithm", self.active_algorithm)
         status = result.get("status", "ERROR")
         status_text = {
             "SOLVED": "Đã tìm thấy lời giải (SOLVED)",
@@ -479,27 +484,41 @@ class RobotWindow:
         )
 
     # Hiển thị trạng thái đang xem; UCS/A* bổ sung chi phí tìm kiếm.
+    # Hiển thị trace theo metric mà thuật toán đã ghi nhận.
     def show_frame(self):
         self.trace_box.delete(0, tk.END)
         frames = self.frames()
         search = self.mode.get() == "search"
-        algorithm = self.active_algorithm
-        is_ucs = algorithm == "ucs"
-        is_astar = algorithm.startswith("astar")
+
+        metric_labels = {
+            "depth": "d",
+            "g": "g",
+            "h": "h",
+            "f": "f",
+        }
+        metric_descriptions = {
+            "depth": "d(s) – số bước từ depot đến trạng thái.",
+            "g": "g(s) – chi phí đã đi từ depot đến trạng thái.",
+            "h": "h(s) – ước lượng chi phí còn lại.",
+            "f": "f(s) – giá trị ưu tiên, bằng g(s) + h(s).",
+        }
 
         if search:
             self.detail_title.set("Thứ tự mở rộng · Không phải hành trình")
-            if is_astar:
-                self.detail_columns.set(
-                    "STT  (hàng, cột) Mask    g    h    f"
-                )
-            elif is_ucs:
-                self.detail_columns.set("STT  (hàng, cột) Mask    g")
-            else:
-                self.detail_columns.set("STT  (hàng, cột) Mask")
+            metric_fields = ()
+            for metrics in self.trace_metrics:
+                if metrics:
+                    metric_fields = tuple(metrics.keys())
+                    break
+            metric_headers = " ".join(
+                f"{metric_labels.get(name, name):>5}"
+                for name in metric_fields
+            )
+            suffix = f" {metric_headers}" if metric_headers else ""
+            self.detail_columns.set(f"STT  (hàng, cột) Mask{suffix}")
         else:
             self.detail_title.set("Hành trình tìm được · Đã kiểm chứng")
-            self.detail_columns.set("Bước (hàng, cột) Phí")
+            self.detail_columns.set("Bước (hàng, cột) Phí     g")
 
         if search and self.frame >= 0 and frames:
             width = len(self.warehouse["targets"])
@@ -510,16 +529,16 @@ class RobotWindow:
                     f"{index + 1:>3}  ({row:>2}, {col:>2}) "
                     f"{mask:0{width}b}"
                 )
-                if (is_ucs or is_astar) and index < len(self.trace_costs):
-                    current_g = self.trace_costs[index]
-                    if is_astar and index < len(self.trace_heuristics):
-                        current_h = self.trace_heuristics[index]
-                        line += (
-                            f" {current_g:>5} {current_h:>5}"
-                            f" {current_g + current_h:>5}"
-                        )
-                    else:
-                        line += f" {current_g:>5}"
+                metrics = (
+                    self.trace_metrics[index]
+                    if index < len(self.trace_metrics) else {}
+                )
+                if metric_fields:
+                    values = " ".join(
+                        f"{metrics.get(name, '-'):>5}"
+                        for name in metric_fields
+                    )
+                    line += f" {values}"
                 self.trace_box.insert(tk.END, line)
             self.trace_box.selection_set(tk.END)
 
@@ -532,34 +551,33 @@ class RobotWindow:
                 f"Mask: {mask:0{width}b}. {bit_mapping}; "
                 "bit có giá trị 1 nghĩa là đã ghé mục tiêu."
             )
-            if (is_ucs or is_astar) and self.frame < len(self.trace_costs):
-                current_g = self.trace_costs[self.frame]
-                details += f"\ng(s) – chi phí đã đi: {current_g}."
-                if is_astar and self.frame < len(self.trace_heuristics):
-                    current_h = self.trace_heuristics[self.frame]
-                    details += (
-                        f"\nh(s) – ước lượng còn lại: {current_h}."
-                        f"\nf(s) = g(s) + h(s) = "
-                        f"{current_g + current_h}."
-                    )
+            metrics = (
+                self.trace_metrics[self.frame]
+                if self.frame < len(self.trace_metrics) else {}
+            )
+            for name, value in metrics.items():
+                description = metric_descriptions.get(name)
+                if description is not None:
+                    details += f"\n{description} Giá trị: {value}."
             self.frame_info.set(
                 f"Trạng thái {self.frame + 1}/{len(frames)}. "
                 "Danh sách chỉ hiển thị tối đa 6 trạng thái gần nhất.\n"
                 + details
             )
         elif not search and frames:
-            cost = sum(
-                int(self.warehouse["terrain"][row][col])
-                for row, col in frames[1:self.frame + 1]
-            )
+            route_fees = [0]
+            route_costs = [0]
+            for row, col in frames[1:]:
+                fee = int(self.warehouse["terrain"][row][col])
+                route_fees.append(fee)
+                route_costs.append(route_costs[-1] + fee)
+
             for index in range(max(0, self.frame - 5), self.frame + 1):
                 row, col = frames[index]
-                fee = (
-                    0 if index == 0
-                    else int(self.warehouse["terrain"][row][col])
-                )
                 self.trace_box.insert(
-                    tk.END, f"{index:>4}  ({row}, {col})  {fee}"
+                    tk.END,
+                    f"{index:>4}  ({row}, {col})"
+                    f" {route_fees[index]:>3} {route_costs[index]:>5}"
                 )
             self.trace_box.selection_set(tk.END)
 
@@ -567,7 +585,8 @@ class RobotWindow:
             self.frame_info.set(
                 f"Bước {self.frame}/{len(frames) - 1}. "
                 f"Robot ở ({row}, {col}).\n"
-                f"Chi phí đã đi: {cost}."
+                f"Phí bước này: {route_fees[self.frame]}.\n"
+                f"Chi phí tích lũy g: {route_costs[self.frame]}."
             )
         elif search:
             self.frame_info.set(
