@@ -30,7 +30,7 @@ python -X utf8 main.py --gui
 
 Chọn bản đồ và BFS, DFS hoặc UCS, rồi bấm **Chạy**. Tìm kiếm chạy ở luồng nền để cửa sổ không bị khóa; trong lúc đang tìm, lựa chọn bản đồ và thuật toán tạm thời bị khóa.
 
-- **Thứ tự mở rộng** phát các trạng thái thuật toán đã lấy ra để xét tiếp. Đây không phải đường robot sẽ đi. Cột **Mask** ghi các mục tiêu đã ghé: bit 0 là A, bit 1 là B, tiếp tục theo thứ tự mục tiêu trong JSON; bit có giá trị 1 nghĩa là đã ghé.
+- **Thứ tự mở rộng** phát các trạng thái thuật toán đã lấy ra để xét tiếp. Đây không phải đường robot sẽ đi. Cột **Mask** ghi các mục tiêu đã ghé: bit 0 là A, bit 1 là B, tiếp tục theo thứ tự mục tiêu trong JSON; bit có giá trị 1 nghĩa là đã ghé. Khi chọn **UCS**, cột **g** hiển thị chi phí tích lũy từ depot đến trạng thái đang xét. Các giá trị được ghi theo thứ tự lấy trạng thái hợp lệ khỏi priority queue; BFS và DFS không có cột này.
 - **Hành trình tìm được** chỉ khả dụng khi có lời giải và replay đã xác nhận. Sau khi tìm thành công, GUI tự chuyển sang chế độ này. Danh sách hiển thị tọa độ và chi phí của từng bước; bước đầu tại depot có phí 0.
 - **Từng bước**, **Phát**, **Tạm dừng phát** và **Về đầu** điều khiển phát lại, không điều khiển thuật toán đang tìm kiếm. Khi chưa tìm được lời giải, chế độ hành trình sẽ bị khóa.
 - Số từ 1 đến 9 trong mỗi ô là chi phí đi vào ô đó. Ký hiệu D là depot; A, B, C… là các mục tiêu theo thứ tự trong JSON. Có thể mở bản đồ khác bằng **Mở JSON…**.
