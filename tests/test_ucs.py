@@ -2,6 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from Source.bfs import bfs
 from Source.engine import load_map, replay
 from Source.ucs import ucs
 from Source.runner import ALGORITHMS, run_search
@@ -80,6 +81,29 @@ class UcsTests(unittest.TestCase):
         self.assertIs(ALGORITHMS["ucs"], ucs)
         self.assertEqual(result["status"], "SOLVED")
         self.assertEqual(result["total_cost"], 12)
+
+
+    def test_additional_weighted_maps_favor_lower_total_cost(self):
+        expected_costs = {
+            "map07_ucs_detour.json": 30,
+            "map08_ucs_four_targets.json": 55,
+            "map09_ucs_five_targets.json": 38,
+        }
+
+        for filename, expected_cost in expected_costs.items():
+            with self.subTest(map=filename):
+                warehouse = load_map(TESTS_DIR / "maps" / filename)
+
+                ucs_actions = ucs(warehouse)
+                ucs_valid, ucs_cost, ucs_message = replay(warehouse, ucs_actions)
+
+                bfs_actions = bfs(warehouse)
+                bfs_valid, bfs_cost, bfs_message = replay(warehouse, bfs_actions)
+
+                self.assertTrue(ucs_valid, ucs_message)
+                self.assertTrue(bfs_valid, bfs_message)
+                self.assertEqual(ucs_cost, expected_cost)
+                self.assertGreater(bfs_cost, ucs_cost)
 
 
 if __name__ == "__main__":
