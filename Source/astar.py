@@ -20,6 +20,7 @@ def astar_search(
     memory_limit_mib=None,
     trace=None,
     cache=None,
+    trace_metrics=None,
 ):
     """Chạy A* với heuristic được truyền vào và best_g theo full state."""
     if stats is None:
@@ -34,7 +35,11 @@ def astar_search(
     if trace is not None:
         stats["trace_costs"] = []
         stats["trace_heuristics"] = []
-        stats["trace_metrics"] = []
+    metrics = trace_metrics
+    if trace is not None or trace_metrics is not None:
+        if metrics is None:
+            metrics = []
+        stats["trace_metrics"] = metrics
 
     def estimate(state):
         started = time.perf_counter()
@@ -72,7 +77,8 @@ def astar_search(
             trace.append(state)
             stats["trace_costs"].append(current_g)
             stats["trace_heuristics"].append(current_h)
-            stats["trace_metrics"].append({
+        if metrics is not None:
+            metrics.append({
                 "g": current_g,
                 "h": current_h,
                 "f": current_g + current_h,
@@ -107,7 +113,7 @@ def astar_search(
 
 
 def astar_zero(
-    warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None
+    warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None, trace_metrics=None
 ):
     """A* với h=0, baseline phải cho optimal cost như UCS."""
     return astar_search(
@@ -117,11 +123,12 @@ def astar_zero(
         deadline,
         memory_limit_mib,
         trace,
+        trace_metrics=trace_metrics,
     )
 
 
 def astar_mst(
-    warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None
+    warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None, trace_metrics=None
 ):
     """A* với heuristic Manhattan + MST và cache riêng mỗi lượt."""
     if stats is None:
@@ -137,6 +144,7 @@ def astar_mst(
             memory_limit_mib,
             trace,
             cache,
+            trace_metrics,
         )
     finally:
         stats["mst_cache_hits"] = cache.hits
@@ -144,7 +152,7 @@ def astar_mst(
 
 
 def astar_mst_no_cache(
-    warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None
+    warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None, trace_metrics=None
 ):
     """A* Manhattan + MST không cache, dùng làm baseline benchmark."""
     return astar_search(
@@ -155,4 +163,5 @@ def astar_mst_no_cache(
         memory_limit_mib,
         trace,
         None,
+        trace_metrics,
     )

@@ -7,14 +7,18 @@ from .limits import check_memory_limit, check_timeout
 
 
 # Tìm hành trình có tổng terrain cost nhỏ nhất bằng Uniform Cost Search.
-def ucs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None):
+def ucs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None, trace_metrics=None):
     if stats is None:
         stats = {}
     stats["expanded"] = 0
     stats["generated"] = 0
     if trace is not None:
         stats["trace_costs"] = []
-        stats["trace_metrics"] = []
+    metrics = trace_metrics
+    if trace is not None or trace_metrics is not None:
+        if metrics is None:
+            metrics = []
+        stats["trace_metrics"] = metrics
 
     row, col = warehouse["start"]
     start = (row, col, 0)
@@ -45,7 +49,8 @@ def ucs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None)
         if trace is not None:
             trace.append(state)
             stats["trace_costs"].append(current_cost)
-            stats["trace_metrics"].append({"g": current_cost})
+        if metrics is not None:
+            metrics.append({"g": current_cost})
 
         moves = neighbors(warehouse, state)
         stats["expanded"] += 1
