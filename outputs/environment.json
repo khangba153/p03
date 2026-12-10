@@ -1,0 +1,118 @@
+{
+  "source_commit": "455802bc859169c72c911f151aeb575a60ac136e",
+  "recorded_at": "2026-12-10T18:18:19+07:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "python": "3.13.12",
+  "repeats": 6,
+  "time_limit_s": 10.0,
+  "memory_limit_mib": 128.0,
+  "trace": false,
+  "aggregation": "median per map and algorithm",
+  "algorithms": [
+    "bfs",
+    "dfs",
+    "ucs",
+    "astar-zero",
+    "astar-mst",
+    "astar-mst-no-cache"
+  ],
+  "maps": [
+    {
+      "map": "map01",
+      "file": "tests/maps/map01_trong_so.json",
+      "rows": 8,
+      "columns": 8,
+      "targets": 2,
+      "weighted": true
+    },
+    {
+      "map": "map02",
+      "file": "tests/maps/map02_duong_vong.json",
+      "rows": 8,
+      "columns": 8,
+      "targets": 2,
+      "weighted": false
+    },
+    {
+      "map": "map03",
+      "file": "tests/maps/map03_vo_nghiem.json",
+      "rows": 8,
+      "columns": 8,
+      "targets": 2,
+      "weighted": false
+    },
+    {
+      "map": "map04",
+      "file": "tests/maps/map04_ba_muc_tieu.json",
+      "rows": 10,
+      "columns": 10,
+      "targets": 3,
+      "weighted": false
+    },
+    {
+      "map": "map05",
+      "file": "tests/maps/map05_phi_ve_tram.json",
+      "rows": 8,
+      "columns": 8,
+      "targets": 2,
+      "weighted": true
+    },
+    {
+      "map": "map06",
+      "file": "tests/maps/map06_nam_muc_tieu.json",
+      "rows": 12,
+      "columns": 12,
+      "targets": 5,
+      "weighted": true
+    },
+    {
+      "map": "map07",
+      "file": "tests/maps/map07_ucs_detour.json",
+      "rows": 8,
+      "columns": 8,
+      "targets": 3,
+      "weighted": true
+    },
+    {
+      "map": "map08",
+      "file": "tests/maps/map08_ucs_four_targets.json",
+      "rows": 10,
+      "columns": 10,
+      "targets": 4,
+      "weighted": false
+    },
+    {
+      "map": "map09",
+      "file": "tests/maps/map09_ucs_five_targets.json",
+      "rows": 12,
+      "columns": 12,
+      "targets": 5,
+      "weighted": true
+    },
+    {
+      "map": "map10",
+      "file": "tests/maps/map10_uniform_five_targets.json",
+      "rows": 14,
+      "columns": 14,
+      "targets": 5,
+      "weighted": false
+    },
+    {
+      "map": "map11",
+      "file": "tests/maps/map11_astar_maze_weighted.json",
+      "rows": 16,
+      "columns": 16,
+      "targets": 5,
+      "weighted": true
+    },
+    {
+      "map": "map12",
+      "file": "tests/maps/map12_vo_nghiem_phan_khu.json",
+      "rows": 12,
+      "columns": 12,
+      "targets": 3,
+      "weighted": true
+    }
+  ]
+}

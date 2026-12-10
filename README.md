@@ -99,7 +99,15 @@ Chạy các kiểm thử bằng thư viện `unittest` có sẵn trong Python:
 uv run --no-project python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Bộ kiểm thử bao gồm tính tối ưu của UCS/A*, heuristic MST, tính admissible trên các trạng thái của bản đồ mẫu, cache hit/miss, stale entry và tích hợp runner kèm replay. GitHub Actions cũng chạy toàn bộ bộ `unittest` khi có push hoặc pull request. `map07` và `map09` kiểm tra UCS chọn đường dài hơn nhưng rẻ hơn; `map08` cô lập việc thu thập bốn mục tiêu và quay lại qua các hành lang chung trên bản đồ chi phí đồng nhất. Bộ dữ liệu hiện có 9 bản đồ; vẫn cần bổ sung ít nhất 3 bản đồ và thêm một trường hợp vô nghiệm do tường để hoàn thành checklist 12 bản đồ của đề.
+Bộ kiểm thử bao gồm tính tối ưu của UCS/A*, heuristic MST, tính admissible trên các trạng thái của bản đồ mẫu, cache hit/miss, stale entry và tích hợp runner kèm replay. GitHub Actions cũng chạy toàn bộ bộ `unittest` khi có push hoặc pull request. `map07` và `map09` kiểm tra UCS chọn đường dài hơn nhưng rẻ hơn. `map08` kiểm tra việc ghé bốn mục tiêu qua các hành lang chung trên bản đồ chi phí đồng nhất.
+
+## Tái lập benchmark
+
+```powershell
+python -X utf8 benchmark.py
+```
+
+Chương trình chạy tuần tự 6 thuật toán/cấu hình trên 12 bản đồ, 6 lượt cho mỗi cặp. Kết quả gồm `outputs/benchmark.csv` (trung vị), `outputs/benchmark_runs.csv` (dữ liệu từng lượt), `outputs/solutions.json` (hành động và tọa độ của lượt đầu) và `outputs/environment.json` (môi trường, cấu hình và bộ bản đồ). Có thể chạy trực tiếp từ bản ZIP đã giải nén. Tệp môi trường ghi mã SHA-256 của các tệp dùng để chạy và mã commit nếu có thông tin Git. `outputs/benchmark.xlsx` và các biểu đồ đi kèm phản ánh lần đo được dùng trong báo cáo.
 
 ## Bản đồ thực nghiệm 01–12
 
