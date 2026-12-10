@@ -445,7 +445,7 @@ class RobotWindow:
             self.detail_title.set("Thứ tự mở rộng · Không phải hành trình")
             self.detail_columns.set("STT   (hàng, cột)   Mask")
         else:
-            self.detail_title.set("Hành trình tìm được · Đã replay")
+            self.detail_title.set("Hành trình tìm được · Đã kiểm chứng")
             self.detail_columns.set("Bước  (hàng, cột)   Phí")
 
         if search and self.frame >= 0 and frames:
