@@ -100,5 +100,19 @@ class TraceMetricTests(unittest.TestCase):
                         self.assertEqual(item["f"], item["g"] + item["h"])
 
 
+    def test_trace_metrics_can_be_collected_without_state_trace(self):
+        warehouse = load_map(TESTS_DIR / "sample.json")
+
+        for algorithm in ALGORITHMS:
+            with self.subTest(algorithm=algorithm):
+                trace_metrics = []
+                result = run_search(
+                    warehouse, algorithm, 10.0, 128.0, None, trace_metrics
+                )
+
+                self.assertEqual(result["status"], "SOLVED")
+                self.assertIs(result["trace_metrics"], trace_metrics)
+                self.assertTrue(trace_metrics)
+
 if __name__ == "__main__":
     unittest.main()
