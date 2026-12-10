@@ -28,9 +28,14 @@ python -X utf8 main.py tests/maps/map01_trong_so.json --algorithm ucs
 python -X utf8 main.py --gui
 ```
 
-Chọn bản đồ và BFS, DFS hoặc UCS, rồi bấm **Chạy**. Dùng **Tìm kiếm** để phát thứ tự mở rộng các trạng thái và xem mask. Dùng **Đường đi** để xem vệt hành trình đã được replay xác nhận, tọa độ và chi phí theo bước. Các nút **Từng bước**, **Phát**, **Tạm dừng** và **Về đầu** điều khiển chế độ đang chọn. Có thể mở một file khác bằng **Mở JSON…**. GUI dùng Tkinter; nếu bản Python không có Tkinter, vẫn có thể chạy chế độ Terminal.
+Chọn bản đồ và BFS, DFS hoặc UCS, rồi bấm **Chạy**. Tìm kiếm chạy ở luồng nền để cửa sổ không bị khóa; trong lúc đang tìm, lựa chọn bản đồ và thuật toán tạm thời bị khóa.
 
-Khung kết quả của GUI hiển thị thời gian tìm đường và bộ nhớ đỉnh. GUI lưu thêm vết tìm kiếm để phát lại. Khi lấy số liệu báo cáo, chạy bằng Terminal để tránh tính phần lưu vết vào thời gian và bộ nhớ.
+- **Thứ tự mở rộng** phát các trạng thái thuật toán đã lấy ra để xét tiếp. Đây không phải đường robot sẽ đi. Cột **Mask** ghi các mục tiêu đã ghé: bit 0 là A, bit 1 là B, tiếp tục theo thứ tự mục tiêu trong JSON; bit có giá trị 1 nghĩa là đã ghé.
+- **Hành trình tìm được** chỉ khả dụng khi có lời giải và replay đã xác nhận. Sau khi tìm thành công, GUI tự chuyển sang chế độ này. Danh sách hiển thị tọa độ và chi phí của từng bước; bước đầu tại depot có phí 0.
+- **Từng bước**, **Phát**, **Tạm dừng phát** và **Về đầu** điều khiển phát lại, không điều khiển thuật toán đang tìm kiếm. Khi chưa tìm được lời giải, chế độ hành trình sẽ bị khóa.
+- Số từ 1 đến 9 trong mỗi ô là chi phí đi vào ô đó. Ký hiệu D là depot; A, B, C… là các mục tiêu theo thứ tự trong JSON. Có thể mở bản đồ khác bằng **Mở JSON…**.
+
+Khung kết quả giải thích số trạng thái **Mở rộng** (đã lấy ra để xét các bước tiếp theo) và số bước **Sinh ra** (các bước hợp lệ được tạo, có thể dẫn đến trạng thái đã gặp), cùng thời gian và bộ nhớ đỉnh. GUI lưu vết tìm kiếm để phát lại nên số liệu GUI không phù hợp làm benchmark chính thức; khi lập bảng thực nghiệm, chạy bằng Terminal. GUI dùng Tkinter; nếu bản Python không có Tkinter, vẫn có thể chạy chế độ Terminal.
 
 ## Đọc kết quả
 
