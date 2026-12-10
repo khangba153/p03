@@ -20,7 +20,7 @@ DEFAULT_MEMORY_MIB = 128.0
 
 
 # Chạy và kiểm chứng lời giải theo cùng quy ước cho Terminal và GUI.
-def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
+def run_search(warehouse, algorithm, timeout, memory_mib, trace=None, trace_metrics=None):
     solve = ALGORITHMS[algorithm]
     stats = {"expanded": 0, "generated": 0}
     status = None
@@ -29,7 +29,7 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None):
     start_time = time.perf_counter()
     deadline = start_time + timeout
     try:
-        actions = solve(warehouse, stats, deadline, memory_mib, trace)
+        actions = solve(warehouse, stats, deadline, memory_mib, trace, trace_metrics)
     except TimeoutError:
         status = "TIMEOUT"
     except MemoryError:
