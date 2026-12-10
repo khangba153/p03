@@ -71,16 +71,21 @@ class UcsTests(unittest.TestCase):
         self.assertEqual(actions, ["B", "A-cheaper", "C", "Goal"])
         self.assertEqual(trace.count(state_a), 1)
         self.assertEqual(stats["expanded"], 4)
+        self.assertEqual(stats["trace_costs"], [0, 1, 2, 12])
 
 
     def test_runner_registers_ucs_and_replay_checks_result(self):
         warehouse = load_map(TESTS_DIR / "maps" / "map01_trong_so.json")
 
-        result = run_search(warehouse, "ucs", 10.0, 128.0)
+        trace = []
+        result = run_search(warehouse, "ucs", 10.0, 128.0, trace)
 
         self.assertIs(ALGORITHMS["ucs"], ucs)
         self.assertEqual(result["status"], "SOLVED")
         self.assertEqual(result["total_cost"], 12)
+        self.assertEqual(len(result["trace_costs"]), len(trace))
+        self.assertEqual(result["trace_costs"][0], 0)
+        self.assertEqual(result["trace_costs"], sorted(result["trace_costs"]))
 
 
     def test_four_target_corridor_requires_revisiting_shared_paths(self):
