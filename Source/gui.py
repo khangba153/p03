@@ -45,8 +45,6 @@ class RobotWindow:
         self.frame = -1
         self.timer = None
         self.trace = []
-        self.trace_costs = []
-        self.trace_heuristics = []
         self.trace_metrics = []
         self.result = None
         self.warehouse = None
@@ -236,8 +234,6 @@ class RobotWindow:
         self.pause()
         self.result = None
         self.trace = []
-        self.trace_costs = []
-        self.trace_heuristics = []
         self.trace_metrics = []
         self.active_algorithm = ALGORITHM_KEYS.get(
             self.algorithm.get(), self.algorithm.get().lower()
@@ -257,8 +253,6 @@ class RobotWindow:
         self.pause()
         self.result = None
         self.trace = []
-        self.trace_costs = []
-        self.trace_heuristics = []
         self.trace_metrics = []
         self.mode.set("search")
         self.frame = -1
@@ -339,8 +333,6 @@ class RobotWindow:
     # Hiển thị kết quả, ưu tiên hành trình đã được replay xác nhận.
     def finish_search(self, result):
         self.result = result
-        self.trace_costs = result.get("trace_costs", [])
-        self.trace_heuristics = result.get("trace_heuristics", [])
         self.trace_metrics = result.get("trace_metrics", [])
         self.active_algorithm = result.get("algorithm", self.active_algorithm)
         status = result.get("status", "ERROR")
@@ -483,7 +475,6 @@ class RobotWindow:
             state="normal" if has_route else "disabled"
         )
 
-    # Hiển thị trạng thái đang xem; UCS/A* bổ sung chi phí tìm kiếm.
     # Hiển thị trace theo metric mà thuật toán đã ghi nhận.
     def show_frame(self):
         self.trace_box.delete(0, tk.END)
