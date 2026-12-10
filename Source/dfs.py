@@ -39,7 +39,7 @@ def dfs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None,
         for direction, next_state, _ in moves:
             if next_state not in parents:
                 parents[next_state] = (state, direction)
-                if trace is not None:
+                if metrics is not None:
                     depths[next_state] = depths[state] + 1
                 stack.append(next_state)
 
