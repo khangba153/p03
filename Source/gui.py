@@ -1,3 +1,5 @@
+import queue
+import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, ttk
@@ -31,12 +33,17 @@ class RobotWindow:
         self.result = None
         self.warehouse = None
         self.maps = {}
+        self.result_queue = queue.Queue()
+        self.is_searching = False
+        self.poll_id = None
+        self.search_thread = None
 
         root.title("P03 · Robot kho")
         height = min(720, max(590, root.winfo_screenheight() - 80))
         root.geometry(f"1010x{height}")
         root.minsize(780, 590)
         root.configure(bg=PAPER)
+        root.protocol("WM_DELETE_WINDOW", self.close)
         root.columnconfigure(0, weight=1)
         root.rowconfigure(3, weight=1)
         self.build_layout()
@@ -48,35 +55,64 @@ class RobotWindow:
             self.maps[path.name] = path
         self.set_map(Path(map_file))
 
-    # Tạo thanh chọn, bảng vẽ, khung kết quả và nút phát lại.
+    # Tạo thanh chọn, vùng bản đồ, kết quả và điều khiển phát lại.
     def build_layout(self):
-        title = tk.Label(self.root, text="P03 · Robot kho", anchor="w", bg=GREEN,
-                         fg=CARD, padx=20, pady=12, font=("Segoe UI", 19, "bold"))
+        title = tk.Label(
+            self.root, text="P03 · Robot kho", anchor="w",
+            bg=GREEN, fg=CARD, padx=20, pady=12,
+            font=("Segoe UI", 19, "bold")
+        )
         title.grid(row=0, column=0, sticky="ew")
+
         toolbar = ttk.Frame(self.root)
         toolbar.grid(row=1, column=0, sticky="ew", padx=16, pady=10)
+
         ttk.Label(toolbar, text="Bản đồ").pack(side="left")
-        self.map_picker = ttk.Combobox(toolbar, textvariable=self.map_name, state="readonly", width=27)
+        self.map_picker = ttk.Combobox(
+            toolbar, textvariable=self.map_name, state="readonly", width=27
+        )
         self.map_picker.pack(side="left", padx=(6, 8))
         self.map_picker.bind("<<ComboboxSelected>>", self.select_map)
-        ttk.Button(toolbar, text="Mở JSON…", command=self.open_map).pack(side="left", padx=(0, 12))
+
+        self.open_button = ttk.Button(
+            toolbar, text="Mở JSON…", command=self.open_map
+        )
+        self.open_button.pack(side="left", padx=(0, 12))
+
         ttk.Label(toolbar, text="Thuật toán").pack(side="left")
         names = [name.upper() for name in ALGORITHMS]
-        algorithms = ttk.Combobox(toolbar, textvariable=self.algorithm, values=names,
-                                  state="readonly", width=9)
-        algorithms.pack(side="left", padx=6)
-        algorithms.bind("<<ComboboxSelected>>", self.clear_result)
-        ttk.Button(toolbar, text="Chạy", command=self.run).pack(side="left", padx=(4, 0))
+        self.algorithm_picker = ttk.Combobox(
+            toolbar, textvariable=self.algorithm, values=names,
+            state="readonly", width=9
+        )
+        self.algorithm_picker.pack(side="left", padx=6)
+        self.algorithm_picker.bind("<<ComboboxSelected>>", self.clear_result)
+
+        self.run_button = ttk.Button(toolbar, text="Chạy", command=self.run)
+        self.run_button.pack(side="left", padx=(4, 0))
 
         controls = ttk.Frame(self.root)
         controls.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 10))
-        ttk.Radiobutton(controls, text="Tìm kiếm", variable=self.mode, value="search",
-                        command=self.reset).pack(side="left")
-        ttk.Radiobutton(controls, text="Đường đi", variable=self.mode, value="route",
-                        command=self.reset).pack(side="left", padx=(4, 10))
+
+        self.search_mode_button = ttk.Radiobutton(
+            controls, text="Thứ tự mở rộng", variable=self.mode,
+            value="search", command=self.reset
+        )
+        self.search_mode_button.pack(side="left")
+
+        self.route_mode_button = ttk.Radiobutton(
+            controls, text="Hành trình tìm được", variable=self.mode,
+            value="route", command=self.reset
+        )
+        self.route_mode_button.pack(side="left", padx=(4, 10))
+
         self.buttons = {}
-        for label, command in (("Về đầu", self.reset), ("Từng bước", self.next_step),
-                               ("Phát", self.play), ("Tạm dừng", self.pause)):
+        for label, command in (
+            ("Về đầu", self.reset),
+            ("Từng bước", self.next_step),
+            ("Phát", self.play),
+            ("Tạm dừng phát", self.pause),
+        ):
             button = ttk.Button(controls, text=label, command=command)
             button.pack(side="left", padx=(0, 5))
             self.buttons[label] = button
@@ -85,30 +121,65 @@ class RobotWindow:
         content.grid(row=3, column=0, sticky="nsew", padx=16, pady=(0, 8))
         content.columnconfigure(0, weight=1)
         content.rowconfigure(0, weight=1)
-        self.canvas = tk.Canvas(content, bg=CARD, highlightthickness=1, highlightbackground="#dce7df")
+
+        self.canvas = tk.Canvas(
+            content, bg=CARD, highlightthickness=1,
+            highlightbackground="#dce7df"
+        )
         self.canvas.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
         self.canvas.bind("<Configure>", self.draw)
 
-        side = ttk.Frame(content, width=255)
+        side = ttk.Frame(content, width=270)
         side.grid(row=0, column=1, sticky="ns")
         side.grid_propagate(False)
-        ttk.Label(side, text="Kết quả", font=("Segoe UI", 15, "bold")).grid(row=0, column=0, sticky="w")
-        self.status_label = tk.Label(side, textvariable=self.status, fg=GREEN,
-                                     font=("Segoe UI", 14, "bold"), anchor="w", wraplength=245)
-        self.status_label.grid(row=1, column=0, sticky="w", pady=(4, 2))
-        ttk.Label(side, textvariable=self.summary, wraplength=245, justify="left").grid(
-            row=2, column=0, sticky="w", pady=(0, 12))
-        ttk.Label(side, textvariable=self.detail_title, font=("Segoe UI", 13, "bold")).grid(
-            row=3, column=0, sticky="w")
-        ttk.Label(side, textvariable=self.detail_columns, font=("Consolas", 10)).grid(
-            row=4, column=0, sticky="w", pady=(4, 0))
-        self.trace_box = tk.Listbox(side, height=7, width=27, selectmode="browse",
-                                    bg=CARD, fg=DARK, font=("Consolas", 10))
-        self.trace_box.grid(row=5, column=0, sticky="w", pady=(5, 9))
-        ttk.Label(side, textvariable=self.frame_info, wraplength=245, justify="left").grid(
-            row=6, column=0, sticky="w")
 
-        legend = ttk.Label(self.root, text="D · Trạm    A, B… · Mục tiêu    ■ · Tường    Số · Giá ô    Xanh đậm · Ô đang xem")
+        ttk.Label(
+            side, text="Kết quả", font=("Segoe UI", 15, "bold")
+        ).grid(row=0, column=0, sticky="w")
+
+        self.status_label = tk.Label(
+            side, textvariable=self.status, fg=GREEN,
+            font=("Segoe UI", 13, "bold"), anchor="w", wraplength=260,
+            justify="left"
+        )
+        self.status_label.grid(row=1, column=0, sticky="w", pady=(4, 3))
+
+        ttk.Label(
+            side, textvariable=self.summary, wraplength=260,
+            justify="left"
+        ).grid(row=2, column=0, sticky="w", pady=(0, 12))
+
+        ttk.Label(
+            side, textvariable=self.detail_title,
+            font=("Segoe UI", 12, "bold"), wraplength=260
+        ).grid(row=3, column=0, sticky="w")
+
+        ttk.Label(
+            side, textvariable=self.detail_columns,
+            font=("Consolas", 9)
+        ).grid(row=4, column=0, sticky="w", pady=(4, 0))
+
+        self.trace_box = tk.Listbox(
+            side, height=7, width=31, selectmode="browse",
+            bg=CARD, fg=DARK, font=("Consolas", 9)
+        )
+        self.trace_box.grid(row=5, column=0, sticky="w", pady=(5, 9))
+
+        ttk.Label(
+            side, textvariable=self.frame_info, wraplength=260,
+            justify="left"
+        ).grid(row=6, column=0, sticky="w")
+
+        legend = ttk.Label(
+            self.root,
+            text=(
+                "D · Trạm    A–H · Mục tiêu    Ô tối · Tường    "
+                "Số 1–9 · Chi phí đi vào ô    "
+                "Xanh nhạt · Đã xuất hiện trong phần phát    "
+                "Chấm trắng · Vị trí robot"
+            ),
+            wraplength=980, justify="left"
+        )
         legend.grid(row=4, column=0, sticky="w", padx=20, pady=(0, 10))
 
     # Đổi sang bản đồ đã chọn trong danh sách.
@@ -139,43 +210,154 @@ class RobotWindow:
 
     # Bỏ kết quả cũ khi đổi bản đồ hoặc thuật toán.
     def clear_result(self, event=None):
+        if self.is_searching:
+            return
         if event is not None and self.warehouse is None:
             return
+
+        self.pause()
         self.result = None
         self.trace = []
+        self.mode.set("search")
         self.status.set("Sẵn sàng")
         self.status_label.configure(fg=DARK)
         self.summary.set("Chọn thuật toán rồi bấm Chạy.")
-        self.reset()
+        self.frame = -1
+        self.show_frame()
 
-    # Chạy thuật toán được chọn và giữ lại các trạng thái đã mở rộng.
+    # Chạy tìm kiếm ở luồng nền để cửa sổ vẫn tiếp tục phản hồi.
     def run(self):
-        if self.warehouse is None:
+        if self.warehouse is None or self.is_searching:
             return
+
         self.pause()
+        self.result = None
         self.trace = []
-        result = run_search(self.warehouse, self.algorithm.get().lower(),
-                            self.timeout, self.memory_mib, self.trace)
-        self.result = result
-        self.status.set(result["status"])
-        self.status_label.configure(fg=GREEN if result["status"] == "SOLVED" else "#a42c2c")
-        lines = []
-        if result["status"] == "SOLVED":
-            lines.append(f"{len(result['actions'])} bước · Chi phí {result['total_cost']}")
-        elif result["status"] == "REPLAY_ERROR":
-            lines.append(result["message"])
-        elif result["status"] == "UNSOLVABLE":
-            lines.append("Không có đường hoàn thành.")
-        elif result["status"] == "TIMEOUT":
-            lines.append("Đã hết thời gian tìm đường.")
-        elif result["status"] == "OUT_OF_MEMORY":
-            lines.append("Đã chạm giới hạn bộ nhớ.")
-        lines.append(f"Mở rộng {result['expanded']} · Sinh ra {result['generated']}")
-        lines.append(f"Thời gian tìm đường: {result['elapsed_ms']:.3f} ms")
-        lines.append(f"Bộ nhớ đỉnh: {result['peak_mib']:.6f} MiB")
-        self.summary.set("\n".join(lines))
         self.mode.set("search")
-        self.reset()
+        self.frame = -1
+        self.is_searching = True
+
+        algorithm = self.algorithm.get().lower()
+        warehouse = self.warehouse
+        trace = self.trace
+
+        self.status.set("Đang tìm kiếm…")
+        self.status_label.configure(fg="#8a641d")
+        self.summary.set(
+            f"Thuật toán {algorithm.upper()} đang chạy ở luồng nền. "
+            "Cửa sổ vẫn có thể phản hồi; lựa chọn bản đồ và thuật toán "
+            "được khóa cho đến khi tìm kiếm kết thúc."
+        )
+        self.show_frame()
+        self._set_search_controls(True)
+
+        def search_worker():
+            try:
+                result = run_search(
+                    warehouse, algorithm, self.timeout,
+                    self.memory_mib, trace
+                )
+            except Exception as error:
+                result = {
+                    "status": "ERROR",
+                    "message": f"{type(error).__name__}: {error}",
+                    "expanded": 0,
+                    "generated": 0,
+                    "elapsed_ms": 0.0,
+                    "peak_mib": 0.0,
+                    "actions": None,
+                    "coordinates": [],
+                    "total_cost": None,
+                }
+            self.result_queue.put(result)
+
+        self.search_thread = threading.Thread(
+            target=search_worker,
+            name="p03-search",
+            daemon=True
+        )
+        self.search_thread.start()
+        self.poll_id = self.root.after(80, self._poll_search_result)
+
+    # Chỉ luồng Tkinter cập nhật widget sau khi worker trả kết quả.
+    def _poll_search_result(self):
+        self.poll_id = None
+        if not self.is_searching:
+            return
+
+        try:
+            result = self.result_queue.get_nowait()
+        except queue.Empty:
+            self.poll_id = self.root.after(80, self._poll_search_result)
+            return
+
+        self.is_searching = False
+        self.search_thread = None
+        self._set_search_controls(False)
+        self.finish_search(result)
+
+    # Khóa các thao tác có thể làm thay đổi dữ liệu trong lúc tìm kiếm.
+    def _set_search_controls(self, searching):
+        state = "disabled" if searching else "normal"
+        self.map_picker.configure(state="disabled" if searching else "readonly")
+        self.open_button.configure(state=state)
+        self.algorithm_picker.configure(state="disabled" if searching else "readonly")
+        self.run_button.configure(state=state)
+        self.update_buttons()
+
+    # Hiển thị kết quả, ưu tiên hành trình đã được replay xác nhận.
+    def finish_search(self, result):
+        self.result = result
+        status = result.get("status", "ERROR")
+        status_text = {
+            "SOLVED": "Đã tìm thấy lời giải (SOLVED)",
+            "UNSOLVABLE": "Không tìm thấy lời giải (UNSOLVABLE)",
+            "TIMEOUT": "Hết thời gian tìm kiếm (TIMEOUT)",
+            "OUT_OF_MEMORY": "Đã chạm giới hạn bộ nhớ (OUT_OF_MEMORY)",
+            "REPLAY_ERROR": "Lời giải không vượt qua kiểm chứng (REPLAY_ERROR)",
+            "ERROR": "Có lỗi khi chạy thuật toán (ERROR)",
+        }
+        self.status.set(status_text.get(status, status))
+        self.status_label.configure(
+            fg=GREEN if status == "SOLVED"
+            else "#8a641d" if status in ("TIMEOUT", "OUT_OF_MEMORY")
+            else "#a42c2c"
+        )
+
+        lines = []
+        if status == "SOLVED":
+            lines.append(
+                f"Hành trình: {len(result['actions'])} bước"
+                f" · Tổng chi phí: {result['total_cost']}"
+            )
+        elif status in ("REPLAY_ERROR", "ERROR"):
+            lines.append(result.get("message", "Không có mô tả lỗi."))
+
+        lines.extend([
+            f"Mở rộng: {result.get('expanded', 0)} trạng thái.",
+            f"Sinh ra: {result.get('generated', 0)} bước hợp lệ "
+            "(có thể gồm trạng thái trùng).",
+            f"Thời gian tìm kiếm: {result.get('elapsed_ms', 0.0):.3f} ms.",
+            f"Bộ nhớ đỉnh: {result.get('peak_mib', 0.0):.6f} MiB.",
+        ])
+        self.summary.set("\n".join(lines))
+
+        if status == "SOLVED":
+            self.mode.set("route")
+            self.frame = 0
+        else:
+            self.mode.set("search")
+            self.frame = -1
+
+        self.show_frame()
+
+    # Dọn lịch phát và đóng cửa sổ; worker là daemon nên không chặn thoát.
+    def close(self):
+        self.pause()
+        if self.poll_id is not None:
+            self.root.after_cancel(self.poll_id)
+            self.poll_id = None
+        self.root.destroy()
 
     # Lấy danh sách trạng thái tìm kiếm hoặc tọa độ của đường đã kiểm chứng.
     def frames(self):
@@ -218,110 +400,225 @@ class RobotWindow:
             self.timer = None
             self.update_buttons()
 
-    # Chỉ bật những nút có thể dùng ở bước hiện tại.
+    # Chỉ bật các nút phù hợp với chế độ và trạng thái hiện tại.
     def update_buttons(self):
+        if self.is_searching:
+            for button in self.buttons.values():
+                button.configure(state="disabled")
+            self.search_mode_button.configure(state="disabled")
+            self.route_mode_button.configure(state="disabled")
+            return
+
         frames = self.frames()
         playing = self.timer is not None
         has_next = self.frame + 1 < len(frames)
         can_reset = self.frame > (-1 if self.mode.get() == "search" else 0)
+
         enabled = {
             "Về đầu": bool(frames) and (can_reset or playing),
             "Từng bước": has_next and not playing,
             "Phát": has_next and not playing,
-            "Tạm dừng": playing,
+            "Tạm dừng phát": playing,
         }
         for label, button in self.buttons.items():
-            button.configure(state="normal" if enabled[label] else "disabled")
+            button.configure(
+                state="normal" if enabled[label] else "disabled"
+            )
 
-    # Cho biết đang ở nút nào hoặc đi được bao nhiêu bước.
+        self.search_mode_button.configure(state="normal")
+        has_route = (
+            self.result is not None
+            and self.result.get("status") == "SOLVED"
+        )
+        self.route_mode_button.configure(
+            state="normal" if has_route else "disabled"
+        )
+
+    # Hiển thị trạng thái đang xem và giải thích dữ liệu tương ứng.
     def show_frame(self):
         self.trace_box.delete(0, tk.END)
         frames = self.frames()
         search = self.mode.get() == "search"
-        self.detail_title.set("Vết tìm kiếm" if search else "Hành trình robot")
-        self.detail_columns.set(" Nút   (hàng, cột)  Mask" if search else "Bước   (hàng, cột)  Giá ô")
+
+        if search:
+            self.detail_title.set("Thứ tự mở rộng · Không phải hành trình")
+            self.detail_columns.set("STT   (hàng, cột)   Mask")
+        else:
+            self.detail_title.set("Hành trình tìm được · Đã replay")
+            self.detail_columns.set("Bước  (hàng, cột)   Phí")
+
         if search and self.frame >= 0 and frames:
             width = len(self.warehouse["targets"])
-            for index in range(max(0, self.frame - 5), self.frame + 1):
+            start = max(0, self.frame - 5)
+            for index in range(start, self.frame + 1):
                 row, col, mask = frames[index]
-                self.trace_box.insert(tk.END, f"{index + 1:>4}  ({row}, {col})  {mask:0{width}b}")
+                self.trace_box.insert(
+                    tk.END,
+                    f"{index + 1:>4}  ({row}, {col})  {mask:0{width}b}"
+                )
             self.trace_box.selection_set(tk.END)
+
             row, col, mask = frames[self.frame]
-            self.frame_info.set(f"Nút {self.frame + 1}/{len(frames)} · Đang xét ({row}, {col})\n"
-                                f"Mask: {mask:0{width}b}")
+            bit_mapping = ", ".join(
+                f"{chr(ord('A') + index)}=bit {index}"
+                for index in range(width)
+            )
+            self.frame_info.set(
+                f"Trạng thái {self.frame + 1}/{len(frames)}. "
+                "Danh sách chỉ hiển thị tối đa 6 trạng thái gần nhất.\n"
+                f"Mask: {mask:0{width}b}. {bit_mapping}; "
+                "bit 1 nghĩa là đã ghé mục tiêu."
+            )
         elif not search and frames:
-            cost = 0
-            for row, col in frames[1:self.frame + 1]:
-                cost += int(self.warehouse["terrain"][row][col])
+            cost = sum(
+                int(self.warehouse["terrain"][row][col])
+                for row, col in frames[1:self.frame + 1]
+            )
             for index in range(max(0, self.frame - 5), self.frame + 1):
                 row, col = frames[index]
-                fee = 0 if index == 0 else int(self.warehouse["terrain"][row][col])
-                self.trace_box.insert(tk.END, f"{index:>4}  ({row}, {col})  {fee}")
+                fee = (
+                    0 if index == 0
+                    else int(self.warehouse["terrain"][row][col])
+                )
+                self.trace_box.insert(
+                    tk.END, f"{index:>4}  ({row}, {col})  {fee}"
+                )
             self.trace_box.selection_set(tk.END)
+
             row, col = frames[self.frame]
-            self.frame_info.set(f"Bước {self.frame}/{len(frames) - 1} · Robot ở ({row}, {col})\n"
-                                f"Chi phí đã đi: {cost}")
+            self.frame_info.set(
+                f"Bước {self.frame}/{len(frames) - 1}. "
+                f"Robot ở ({row}, {col}).\n"
+                f"Chi phí đã đi: {cost}."
+            )
+        elif search:
+            self.frame_info.set(
+                "Chưa có trạng thái được phát. "
+                "Bấm Từng bước hoặc Phát để xem thứ tự mở rộng."
+            )
         else:
-            self.frame_info.set("Chưa phát trạng thái nào." if search
-                                else "Chưa có đường đi đã kiểm chứng.")
+            self.frame_info.set(
+                "Chỉ có hành trình khi thuật toán tìm được lời giải "
+                "và replay xác nhận đường đi hợp lệ."
+            )
+
         self.update_buttons()
         self.draw()
 
-    # Vẽ tường, chi phí ô và vị trí đang được phát lại.
+    # Vẽ bản đồ, toàn bộ chi phí và vị trí đang được phát lại.
     def draw(self, event=None):
         canvas = self.canvas
         canvas.delete("all")
         if self.warehouse is None:
             return
+
         grid = self.warehouse["grid"]
         rows, cols = len(grid), len(grid[0])
         width, height = canvas.winfo_width(), canvas.winfo_height()
-        size = max(1, min((width - 52) // cols, (height - 52) // rows, 70))
-        left, top = (width - cols * size) // 2, (height - rows * size) // 2
+        size = max(
+            1, min((width - 52) // cols, (height - 52) // rows, 70)
+        )
+        left = (width - cols * size) // 2
+        top = (height - rows * size) // 2
+
         frames = self.frames()
         viewed = frames[:self.frame + 1]
         highlighted = {tuple(item[:2]) for item in viewed}
         current = tuple(viewed[-1][:2]) if viewed else None
         targets = [tuple(target) for target in self.warehouse["targets"]]
         depot = tuple(self.warehouse["depot"])
-        labels = []
         route_mode = self.mode.get() == "route"
+
         for col in range(cols):
-            canvas.create_text(left + col * size + size / 2, top - 12, text=col, fill=DARK)
+            canvas.create_text(
+                left + col * size + size / 2, top - 12,
+                text=col, fill=DARK
+            )
+
         for row in range(rows):
-            canvas.create_text(left - 12, top + row * size + size / 2, text=row, fill=DARK)
+            canvas.create_text(
+                left - 12, top + row * size + size / 2,
+                text=row, fill=DARK
+            )
+
             for col in range(cols):
                 position = (row, col)
-                x, y = left + col * size, top + row * size
+                x = left + col * size
+                y = top + row * size
+                cell = grid[row][col]
                 value = self.warehouse["terrain"][row][col]
-                fill = "#40534c" if grid[row][col] == "#" else "#f8faf7"
-                label = ""
-                if grid[row][col] != "#" and value != "1":
-                    fill, label = "#f5dfb0", value
-                if position in highlighted and value == "1":
-                    fill = "#bde6d4"
+                is_current = position == current
+
+                if cell == "#":
+                    fill = "#40534c"
+                else:
+                    fill = "#f5dfb0" if value != "1" else "#f8faf7"
+                    if position in highlighted:
+                        fill = "#bde6d4"
+                    if position == depot:
+                        fill = "#a5d5bd"
+                    elif position in targets:
+                        fill = "#f9d786"
+                    if is_current:
+                        fill = GREEN
+
+                canvas.create_rectangle(
+                    x, y, x + size, y + size,
+                    fill=fill,
+                    outline="#dce7df",
+                    width=3 if is_current else 1
+                )
+
+                if cell == "#":
+                    continue
+
+                symbol = None
                 if position == depot:
-                    fill, label = "#a5d5bd", "D"
+                    symbol = "D"
                 elif position in targets:
-                    fill, label = "#f9d786", chr(ord("A") + targets.index(position))
-                if position == current:
-                    fill = GREEN
-                    if not label:
-                        label = "●"
-                ink = CARD if position == current else DARK
-                canvas.create_rectangle(x, y, x + size, y + size, fill=fill, outline="#dce7df")
-                if label:
-                    labels.append((x + size / 2, y + size / 2, label, ink, min(15, max(7, size // 3))))
-                if label.isalpha() and value != "1" and size >= 30:
-                    labels.append((x + size - 7, y + 8, value, ink, 8))
+                    symbol = chr(ord("A") + targets.index(position))
+                ink = CARD if is_current else DARK
+
+                if symbol is None:
+                    canvas.create_text(
+                        x + size / 2, y + size / 2,
+                        text=value, fill=ink,
+                        font=("Segoe UI", max(8, min(15, size // 3)), "bold")
+                    )
+                else:
+                    canvas.create_text(
+                        x + size / 2, y + size / 2,
+                        text=symbol, fill=ink,
+                        font=("Segoe UI", max(9, min(16, size // 3)), "bold")
+                    )
+                    canvas.create_text(
+                        x + size - 5, y + 4,
+                        text=value, fill=ink, anchor="ne",
+                        font=("Segoe UI", max(7, min(10, size // 5)))
+                    )
+
+                if is_current:
+                    dot_size = max(4, min(7, size // 5))
+                    canvas.create_oval(
+                        x + size - dot_size - 3,
+                        y + size - dot_size - 3,
+                        x + size - 3,
+                        y + size - 3,
+                        fill=CARD, outline=CARD
+                    )
+
         if route_mode and len(viewed) > 1:
             line = []
             for row, col in viewed:
-                line.extend((left + col * size + size / 2, top + row * size + size / 2))
-            canvas.create_line(*line, fill="#5bb994", width=max(2, size // 11), joinstyle="round")
-        for x, y, label, ink, font_size in labels:
-            canvas.create_text(x, y, text=label, fill=ink,
-                               font=("Segoe UI", font_size, "bold"))
+                line.extend((
+                    left + col * size + size / 2,
+                    top + row * size + size / 2
+                ))
+            canvas.create_line(
+                *line, fill="#5bb994",
+                width=max(2, size // 11), joinstyle="round"
+            )
+
 
 
 # Mở cửa sổ ứng dụng từ lệnh python main.py --gui.
