@@ -334,9 +334,10 @@ class RobotWindow:
             lines.append(result.get("message", "Không có mô tả lỗi."))
 
         lines.extend([
-            f"Mở rộng: {result.get('expanded', 0)} trạng thái.",
+            f"Mở rộng: {result.get('expanded', 0)} trạng thái "
+            "(đã lấy ra để xét các bước tiếp theo).",
             f"Sinh ra: {result.get('generated', 0)} bước hợp lệ "
-            "(có thể gồm trạng thái trùng).",
+            "(có thể dẫn đến trạng thái đã gặp).",
             f"Thời gian tìm kiếm: {result.get('elapsed_ms', 0.0):.3f} ms.",
             f"Bộ nhớ đỉnh: {result.get('peak_mib', 0.0):.6f} MiB.",
         ])
@@ -528,6 +529,8 @@ class RobotWindow:
         targets = [tuple(target) for target in self.warehouse["targets"]]
         depot = tuple(self.warehouse["depot"])
         route_mode = self.mode.get() == "route"
+        labels = []
+        markers = []
 
         for col in range(cols):
             canvas.create_text(
@@ -580,32 +583,28 @@ class RobotWindow:
                 ink = CARD if is_current else DARK
 
                 if symbol is None:
-                    canvas.create_text(
-                        x + size / 2, y + size / 2,
-                        text=value, fill=ink,
-                        font=("Segoe UI", max(8, min(15, size // 3)), "bold")
-                    )
+                    labels.append((
+                        x + size / 2, y + size / 2, value, ink, None,
+                        ("Segoe UI", max(8, min(15, size // 3)), "bold")
+                    ))
                 else:
-                    canvas.create_text(
-                        x + size / 2, y + size / 2,
-                        text=symbol, fill=ink,
-                        font=("Segoe UI", max(9, min(16, size // 3)), "bold")
-                    )
-                    canvas.create_text(
-                        x + size - 5, y + 4,
-                        text=value, fill=ink, anchor="ne",
-                        font=("Segoe UI", max(7, min(10, size // 5)))
-                    )
+                    labels.append((
+                        x + size / 2, y + size / 2, symbol, ink, None,
+                        ("Segoe UI", max(9, min(16, size // 3)), "bold")
+                    ))
+                    labels.append((
+                        x + size - 5, y + 4, value, ink, "ne",
+                        ("Segoe UI", max(7, min(10, size // 5)))
+                    ))
 
                 if is_current:
                     dot_size = max(4, min(7, size // 5))
-                    canvas.create_oval(
+                    markers.append((
                         x + size - dot_size - 3,
                         y + size - dot_size - 3,
                         x + size - 3,
-                        y + size - 3,
-                        fill=CARD, outline=CARD
-                    )
+                        y + size - 3
+                    ))
 
         if route_mode and len(viewed) > 1:
             line = []
@@ -617,6 +616,17 @@ class RobotWindow:
             canvas.create_line(
                 *line, fill="#5bb994",
                 width=max(2, size // 11), joinstyle="round"
+            )
+
+        # Vẽ nhãn sau đường nối để đường hành trình không che chi phí ô.
+        for x, y, label, ink, anchor, font in labels:
+            canvas.create_text(
+                x, y, text=label, fill=ink, font=font, anchor=anchor
+            )
+
+        for x1, y1, x2, y2 in markers:
+            canvas.create_oval(
+                x1, y1, x2, y2, fill=CARD, outline=CARD
             )
 
 
