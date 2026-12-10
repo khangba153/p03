@@ -14,6 +14,7 @@ def ucs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None)
     stats["generated"] = 0
     if trace is not None:
         stats["trace_costs"] = []
+        stats["trace_metrics"] = []
 
     row, col = warehouse["start"]
     start = (row, col, 0)
@@ -44,6 +45,7 @@ def ucs(warehouse, stats=None, deadline=None, memory_limit_mib=None, trace=None)
         if trace is not None:
             trace.append(state)
             stats["trace_costs"].append(current_cost)
+            stats["trace_metrics"].append({"g": current_cost})
 
         moves = neighbors(warehouse, state)
         stats["expanded"] += 1
