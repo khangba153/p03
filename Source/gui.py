@@ -30,6 +30,7 @@ class RobotWindow:
         self.frame = -1
         self.timer = None
         self.trace = []
+        self.trace_costs = []
         self.result = None
         self.warehouse = None
         self.maps = {}
@@ -218,6 +219,7 @@ class RobotWindow:
         self.pause()
         self.result = None
         self.trace = []
+        self.trace_costs = []
         self.mode.set("search")
         self.status.set("Sẵn sàng")
         self.status_label.configure(fg=DARK)
@@ -233,6 +235,7 @@ class RobotWindow:
         self.pause()
         self.result = None
         self.trace = []
+        self.trace_costs = []
         self.mode.set("search")
         self.frame = -1
         self.is_searching = True
@@ -308,6 +311,7 @@ class RobotWindow:
     # Hiển thị kết quả, ưu tiên hành trình đã được replay xác nhận.
     def finish_search(self, result):
         self.result = result
+        self.trace_costs = result.get("trace_costs", [])
         status = result.get("status", "ERROR")
         status_text = {
             "SOLVED": "Đã tìm thấy lời giải (SOLVED)",
@@ -435,28 +439,32 @@ class RobotWindow:
             state="normal" if has_route else "disabled"
         )
 
-    # Hiển thị trạng thái đang xem và giải thích dữ liệu tương ứng.
+    # Hiển thị trạng thái đang xem; UCS có thêm chi phí tích lũy g.
     def show_frame(self):
         self.trace_box.delete(0, tk.END)
         frames = self.frames()
         search = self.mode.get() == "search"
+        is_ucs = self.algorithm.get().lower() == "ucs"
 
         if search:
             self.detail_title.set("Thứ tự mở rộng · Không phải hành trình")
-            self.detail_columns.set("STT   (hàng, cột)   Mask")
+            self.detail_columns.set(
+                "STT  (hàng, cột) Mask    g"
+                if is_ucs else "STT  (hàng, cột) Mask"
+            )
         else:
             self.detail_title.set("Hành trình tìm được · Đã kiểm chứng")
-            self.detail_columns.set("Bước  (hàng, cột)   Phí")
+            self.detail_columns.set("Bước (hàng, cột) Phí")
 
         if search and self.frame >= 0 and frames:
             width = len(self.warehouse["targets"])
-            start = max(0, self.frame - 5)
-            for index in range(start, self.frame + 1):
+            first_visible = max(0, self.frame - 5)
+            for index in range(first_visible, self.frame + 1):
                 row, col, mask = frames[index]
-                self.trace_box.insert(
-                    tk.END,
-                    f"{index + 1:>4}  ({row}, {col})  {mask:0{width}b}"
-                )
+                line = f"{index + 1:>3}  ({row:>2}, {col:>2}) {mask:0{width}b}"
+                if is_ucs and index < len(self.trace_costs):
+                    line += f" {self.trace_costs[index]:>5}"
+                self.trace_box.insert(tk.END, line)
             self.trace_box.selection_set(tk.END)
 
             row, col, mask = frames[self.frame]
@@ -464,11 +472,19 @@ class RobotWindow:
                 f"{chr(ord('A') + index)}=bit {index}"
                 for index in range(width)
             )
+            details = (
+                f"Mask: {mask:0{width}b}. {bit_mapping}; "
+                "bit có giá trị 1 nghĩa là đã ghé mục tiêu."
+            )
+            if is_ucs and self.frame < len(self.trace_costs):
+                details += (
+                    f"\nChi phí tích lũy g(s): "
+                    f"{self.trace_costs[self.frame]}."
+                )
             self.frame_info.set(
                 f"Trạng thái {self.frame + 1}/{len(frames)}. "
                 "Danh sách chỉ hiển thị tối đa 6 trạng thái gần nhất.\n"
-                f"Mask: {mask:0{width}b}. {bit_mapping}; "
-                "bit có giá trị 1 nghĩa là đã ghé mục tiêu."
+                + details
             )
         elif not search and frames:
             cost = sum(
