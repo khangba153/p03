@@ -4,8 +4,9 @@ import tracemalloc
 from .bfs import bfs
 from .dfs import dfs
 from .engine import replay
+from .ucs import ucs
 
-ALGORITHMS = {"bfs": bfs, "dfs": dfs}
+ALGORITHMS = {"bfs": bfs, "dfs": dfs, "ucs": ucs}
 DEFAULT_TIMEOUT = 10.0
 DEFAULT_MEMORY_MIB = 128.0
 
