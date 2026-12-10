@@ -74,7 +74,7 @@ Chạy các kiểm thử bằng thư viện `unittest` có sẵn trong Python:
 uv run --no-project python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Bộ kiểm thử hiện bao gồm bản đồ trọng số, bản đồ có chi phí đồng đều, trường hợp vô nghiệm, entry cũ trong priority queue, tích hợp UCS qua runner kèm replay và ba bản đồ trọng số bổ sung dùng để đối chiếu chi phí giữa BFS với UCS. Bộ dữ liệu hiện có 9 bản đồ; vẫn cần bổ sung ít nhất 3 bản đồ và thêm một trường hợp vô nghiệm do tường để hoàn thành checklist 12 bản đồ của đề.
+Bộ kiểm thử hiện bao gồm bản đồ trọng số, bản đồ có chi phí đồng đều, trường hợp vô nghiệm, entry cũ trong priority queue và tích hợp UCS qua runner kèm replay. `map07` và `map09` kiểm tra UCS chọn đường dài hơn nhưng rẻ hơn; `map08` cô lập việc thu thập bốn mục tiêu và quay lại qua các hành lang chung trên bản đồ chi phí đồng nhất. Bộ dữ liệu hiện có 9 bản đồ; vẫn cần bổ sung ít nhất 3 bản đồ và thêm một trường hợp vô nghiệm do tường để hoàn thành checklist 12 bản đồ của đề.
 
 ## Bản đồ thực nghiệm 01–09
 
@@ -88,6 +88,6 @@ Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs`, `--alg
 | `map04_ba_muc_tieu.json` | 10×10 / 3 | Ba mục tiêu và trạm tạo thành hình vuông trên sàn giá 1. BFS cho 16 bước, chi phí 16. |
 | `map05_phi_ve_tram.json` | 8×8 / 2 | Hành lang có phí khác nhau, ô trạm giá 4. Phí trạm chỉ tính khi robot đi vào. Đường ít bước nhất có 8 bước, chi phí 22. |
 | `map06_nam_muc_tieu.json` | 12×12 / 5 | Lưới có kệ chắn, nhiều mức giá và 5 mục tiêu. Replay phải xác nhận ghé đủ cả 5 rồi về trạm. |
-| `map07_ucs_detour.json` | 8×8 / 3 | Có một dải ô cost 9; BFS chọn hành trình 20 bước, cost 52, còn UCS chọn 22 bước, cost 30. |
-| `map08_ucs_four_targets.json` | 10×10 / 4 | Có hai cụm tường và các vùng cost cao; BFS có 36 bước, cost 82, còn UCS có 40 bước, cost 55. |
-| `map09_ucs_five_targets.json` | 12×12 / 5 | Bản đồ lớn hơn với nhiều target, tường bên trong và ba vùng terrain cost cao; BFS có 36 bước, cost 44, còn UCS có 38 bước, cost 38. |
+| `map07_ucs_detour.json` | 8×8 / 3 | Một vòng đường cost 1 nối depot với cả ba mục tiêu; mọi ô còn lại cost 5. BFS chọn 20 bước, cost 68; UCS chọn 26 bước, cost 26. |
+| `map08_ucs_four_targets.json` | 10×10 / 4 | Mê cung dạng nhánh với bốn mục tiêu ở cuối hành lang; robot phải quay lại các hành lang chung. Mọi ô đi được cost 1; BFS và UCS đều cho 36 bước, cost 36. |
+| `map09_ucs_five_targets.json` | 12×12 / 5 | Năm mục tiêu, tường tạo các lối nối và terrain chia thành nhiều vùng cost 1–9. BFS cho 38 bước, cost 152; UCS chọn 56 bước, cost 104. |
