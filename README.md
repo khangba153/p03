@@ -74,9 +74,9 @@ Chạy các kiểm thử bằng thư viện `unittest` có sẵn trong Python:
 uv run --no-project python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Bộ kiểm thử hiện bao gồm bản đồ trọng số, bản đồ có chi phí đồng đều, trường hợp vô nghiệm, entry cũ trong priority queue và tích hợp UCS qua runner kèm replay.
+Bộ kiểm thử hiện bao gồm bản đồ trọng số, bản đồ có chi phí đồng đều, trường hợp vô nghiệm, entry cũ trong priority queue, tích hợp UCS qua runner kèm replay và ba bản đồ trọng số bổ sung dùng để đối chiếu chi phí giữa BFS với UCS.
 
-## Bản đồ thực nghiệm 01–06
+## Bản đồ thực nghiệm 01–09
 
 Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs`, `--algorithm dfs` hoặc `--algorithm ucs`. `sample.json` và `invalid_target.json` là ca thử riêng, ngoài bộ thực nghiệm.
 
@@ -88,3 +88,6 @@ Chọn một file trong `tests/maps/` và chạy với `--algorithm bfs`, `--alg
 | `map04_ba_muc_tieu.json` | 10×10 / 3 | Ba mục tiêu và trạm tạo thành hình vuông trên sàn giá 1. BFS cho 16 bước, chi phí 16. |
 | `map05_phi_ve_tram.json` | 8×8 / 2 | Hành lang có phí khác nhau, ô trạm giá 4. Phí trạm chỉ tính khi robot đi vào. Đường ít bước nhất có 8 bước, chi phí 22. |
 | `map06_nam_muc_tieu.json` | 12×12 / 5 | Lưới có kệ chắn, nhiều mức giá và 5 mục tiêu. Replay phải xác nhận ghé đủ cả 5 rồi về trạm. |
+| `map07_ucs_detour.json` | 8×8 / 3 | Có một dải ô cost 9; BFS chọn hành trình 20 bước, cost 52, còn UCS chọn 22 bước, cost 30. |
+| `map08_ucs_four_targets.json` | 10×10 / 4 | Có hai cụm tường và các vùng cost cao; BFS có 36 bước, cost 82, còn UCS có 39 bước, cost 55. |
+| `map09_ucs_five_targets.json` | 12×12 / 5 | Bản đồ lớn hơn với nhiều target, tường bên trong và ba vùng terrain cost cao; BFS có 36 bước, cost 44, còn UCS có 38 bước, cost 38. |
