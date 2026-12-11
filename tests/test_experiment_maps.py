@@ -148,14 +148,16 @@ class ExperimentMapTests(unittest.TestCase):
                 self.assertIsNone(result["actions"])
 
     def test_both_wall_based_unsolvable_maps_are_rejected(self):
-        for filename in (
-            "map03_vo_nghiem.json",
-            "map12_vo_nghiem_phan_khu.json",
+        for filename, target in (
+            ("map03_vo_nghiem.json", "(3, 3)"),
+            ("map12_vo_nghiem_phan_khu.json", "(6, 10)"),
         ):
             for algorithm in ALGORITHMS:
                 with self.subTest(map=filename, algorithm=algorithm):
                     result, _ = run_algorithm(filename, algorithm)
                     self.assertEqual(result["status"], "UNSOLVABLE")
+                    self.assertIn(target, result["message"])
+                    self.assertIn("tường cách ly", result["message"])
 
 
 if __name__ == "__main__":

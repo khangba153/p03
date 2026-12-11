@@ -4,7 +4,7 @@ import tracemalloc
 from .astar import astar_mst, astar_mst_no_cache, astar_zero
 from .bfs import bfs
 from .dfs import dfs
-from .engine import replay
+from .engine import find_unreachable_targets, replay
 from .ucs import ucs
 
 ALGORITHMS = {
@@ -35,19 +35,35 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None, trace_metr
     except MemoryError:
         status = "OUT_OF_MEMORY"
     finally:
-        elapsed_ms = (time.perf_counter() - start_time) * 1000
+        end_time = time.perf_counter()
         _, peak_bytes = tracemalloc.get_traced_memory()
         tracemalloc.stop()
+
+    elapsed_ms = (end_time - start_time) * 1000
+    peak_mib = peak_bytes / (1024 * 1024)
+    # Vòng mở rộng cuối hoặc bước dựng đường cũng có thể vượt giới hạn.
+    if status is None:
+        if end_time >= deadline:
+            status = "TIMEOUT"
+        elif memory_mib is not None and peak_mib >= memory_mib:
+            status = "OUT_OF_MEMORY"
 
     coordinates = []
     total_cost = None
     message = ""
-    if status is None:
-        if actions is None:
-            status = "UNSOLVABLE"
+    if status is not None:
+        actions = None
+    elif actions is None:
+        status = "UNSOLVABLE"
+        unreachable = find_unreachable_targets(warehouse)
+        if unreachable:
+            points = ", ".join(str(tuple(target)) for target in unreachable)
+            message = f"Không thể đến điểm kiểm hàng {points} từ trạm gốc do tường cách ly."
         else:
-            completed, total_cost, message = replay(warehouse, actions, coordinates)
-            status = "SOLVED" if completed else "REPLAY_ERROR"
+            message = "Không có hành trình ghé đủ điểm kiểm hàng và quay về trạm."
+    else:
+        completed, total_cost, message = replay(warehouse, actions, coordinates)
+        status = "SOLVED" if completed else "REPLAY_ERROR"
 
     return {
         "status": status,
@@ -66,5 +82,5 @@ def run_search(warehouse, algorithm, timeout, memory_mib, trace=None, trace_metr
         "mst_cache_misses": stats.get("mst_cache_misses", 0),
         "mst_cache_enabled": algorithm == "astar-mst",
         "elapsed_ms": elapsed_ms,
-        "peak_mib": peak_bytes / (1024 * 1024),
+        "peak_mib": peak_mib,
     }

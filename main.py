@@ -61,6 +61,8 @@ def main():
         print("Tọa độ:", result["coordinates"])
         print("Số bước:", len(result["actions"]))
         print("Chi phí:", result["total_cost"])
+    elif result["message"]:
+        print(result["message"])
     show_stats(result)
     return 0
 

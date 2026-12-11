@@ -60,17 +60,17 @@ Mỗi bước có chi phí ít nhất 1, nên Manhattan không lớn hơn chi ph
 
 MST được tính bằng Prim trên khoảng cách Manhattan. Cache lưu riêng trọng số MST theo `visited_mask`; phần khoảng cách từ vị trí robot đến target gần nhất vẫn được tính theo từng state. Cache được tạo mới cho mỗi lần tìm kiếm để số liệu các lần chạy độc lập. Dùng `astar-mst` và `astar-mst-no-cache` để đo tác động của cache.
 
-Chương trình in `SOLVED`, chuỗi hướng đi, tọa độ, số bước và chi phí sau khi replay xác nhận đường hợp lệ. Danh sách tọa độ có cả ô xuất phát và giữ các ô đi qua nhiều lần. Nếu thuật toán trả `None`, chương trình in `UNSOLVABLE`.
+Chương trình in `SOLVED`, chuỗi hướng đi, tọa độ, số bước và chi phí sau khi replay xác nhận đường hợp lệ. Danh sách tọa độ có cả ô xuất phát và giữ các ô đi qua nhiều lần. Nếu thuật toán kết thúc trong giới hạn mà không tìm được đường, Terminal và GUI báo `UNSOLVABLE` kèm tọa độ các điểm bị tường cách ly khỏi trạm gốc, nếu có. Việc kiểm tra các điểm bị cách ly diễn ra sau khi đo thuật toán.
 
 Cả hai trạng thái đều có `expanded` và `generated`. `expanded` đếm các trạng thái đã được xét bước kế tiếp, nên đích vừa lấy ra không được tính. `generated` đếm mọi bước hợp lệ sinh ra trước khi lọc trạng thái trùng, không tính trạng thái xuất phát.
 
 Thời gian tìm đường tính bằng mili giây, từ trước khi gọi thuật toán đến khi thuật toán trả kết quả. Thời gian đọc bản đồ, replay và in kết quả nằm ngoài khoảng đo.
 
-Mỗi lần tìm đường có giới hạn mặc định 10 giây, có thể đổi bằng `--timeout`. Thuật toán kiểm tra giới hạn trước mỗi lần lấy nút để xét. Nếu hết giờ khi còn nút chờ, chương trình báo `TIMEOUT` và giữ các chỉ số đã ghi. Dùng `--timeout 0` để thử nhánh này.
+Mỗi lần tìm đường có giới hạn mặc định 10 giây, có thể đổi bằng `--timeout`. Chương trình kiểm tra giới hạn trước mỗi lần lấy nút để xét và khi thuật toán kết thúc. Nếu đã hết giờ, chương trình báo `TIMEOUT` và giữ các chỉ số đã ghi. Dùng `--timeout 0` để thử nhánh này.
 
 Bộ nhớ đỉnh là mức cấp phát Python cao nhất mà `tracemalloc` ghi nhận trong khoảng chạy thuật toán, tính bằng MiB. Số này khác tổng RAM của tiến trình. Công cụ theo dõi có thể làm thời gian đo tăng, nên hãy bật cùng chế độ đo khi so sánh các thuật toán.
 
-Giới hạn bộ nhớ mặc định là 128 MiB, có thể đổi bằng `--memory-mib`. Trước khi lấy mỗi nút, thuật toán kiểm tra mức đỉnh mà `tracemalloc` ghi được. Nếu đã chạm giới hạn, chương trình báo `OUT_OF_MEMORY` và vẫn in số liệu đã ghi. Đây là giới hạn do chương trình kiểm tra định kỳ. Dùng `--memory-mib 0` để thử.
+Giới hạn bộ nhớ mặc định là 128 MiB, có thể đổi bằng `--memory-mib`. Chương trình kiểm tra mức đỉnh mà `tracemalloc` ghi được trước khi lấy mỗi nút và khi thuật toán kết thúc. Nếu đã chạm giới hạn, chương trình báo `OUT_OF_MEMORY` và vẫn in số liệu đã ghi. Đây là giới hạn do chương trình kiểm tra định kỳ. Dùng `--memory-mib 0` để thử.
 
 ## Tệp đang dùng
 

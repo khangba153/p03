@@ -1,6 +1,9 @@
 import json
 
 
+DIRECTIONS = ("R", "D", "L", "U")
+
+
 # Đọc và kiểm tra bản đồ JSON trước khi trả về dữ liệu.
 def load_map(filename):
     with open(filename, encoding="utf-8") as file:
@@ -122,11 +125,29 @@ def move_robot(warehouse, state, direction):
 # Liệt kê các bước hợp lệ dưới dạng (hướng, trạng thái mới, chi phí).
 def neighbors(warehouse, state):
     moves = []
-    for direction in ("R", "D", "L", "U"):
+    for direction in DIRECTIONS:
         next_state, step_cost = move_robot(warehouse, state, direction)
         if step_cost > 0:
             moves.append((direction, next_state, step_cost))
     return moves
+
+
+# Tìm những điểm kiểm hàng nằm ngoài vùng có thể đi tới từ trạm gốc.
+def find_unreachable_targets(warehouse):
+    start = tuple(warehouse["start"])
+    reachable = {start}
+    pending = [start]
+
+    while pending:
+        row, col = pending.pop()
+        for direction in DIRECTIONS:
+            new_row, new_col, cost = step(warehouse, row, col, direction)
+            position = (new_row, new_col)
+            if cost > 0 and position not in reachable:
+                reachable.add(position)
+                pending.append(position)
+
+    return [target for target in warehouse["targets"] if tuple(target) not in reachable]
 
 
 # Kiểm tra robot đã ghé đủ mục tiêu và quay về trạm gốc chưa.

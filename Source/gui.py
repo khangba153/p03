@@ -395,7 +395,7 @@ class RobotWindow:
                 f"Hành trình: {len(result['actions'])} bước"
                 f" · Tổng chi phí: {result['total_cost']}"
             )
-        elif status in ("REPLAY_ERROR", "ERROR"):
+        elif status in ("UNSOLVABLE", "REPLAY_ERROR", "ERROR"):
             lines.append(result.get("message", "Không có mô tả lỗi."))
 
         lines.extend([
