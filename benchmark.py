@@ -2,6 +2,7 @@ import csv
 import hashlib
 import json
 import platform
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -44,6 +45,14 @@ def write_csv(path, rows):
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+
+
+# Ghi mỗi cặp tọa độ [hàng, cột] trên một dòng.
+def write_solutions(path, solutions):
+    content = json.dumps(solutions, ensure_ascii=False, indent=2)
+    coordinate_pattern = r"\[\n +(\d+),\n +(\d+)\n +\]"
+    content = re.sub(coordinate_pattern, r"[\1, \2]", content)
+    path.write_text(content + "\n", encoding="utf-8")
 
 
 # Chạy tuần tự cùng giới hạn và đổi thứ tự thuật toán giữa các lượt.
@@ -129,9 +138,7 @@ def main():
 
     write_csv(output / "benchmark_runs.csv", rows)
     write_csv(output / "benchmark.csv", summaries)
-    (output / "solutions.json").write_text(
-        json.dumps(solutions, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    write_solutions(output / "solutions.json", solutions)
     environment = {
         **source,
         "recorded_at": datetime.now().astimezone().isoformat(timespec="seconds"),
